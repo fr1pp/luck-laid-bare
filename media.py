@@ -1,5 +1,7 @@
 import dataclasses
 import itertools
+import re
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -30,8 +32,10 @@ LETTERING = {
     "sizes_name": ("Sizes", REGULAR_FONT, 26, WHITE),
     "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 26, WHITE),
 }
-# Page images are drawn at twice the size they're shown, so they stay sharp on scaled and high-density screens.
-PAGE_ZOOM = 2
+# Page images are drawn larger than they're shown, so they stay sharp on scaled and high-density screens.
+PREVIEW_ZOOM, FLIPBOOK_ZOOM = 2, 1.5
+# Lettering is drawn larger still: its thin outline needs the extra pixels to stay crisp once the browser shrinks it.
+LETTERING_ZOOM = 3
 PREVIEW_DIE = "dieFavourable"
 FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 148, 20, 2
 # Pip, art, pip, art, pip, art, running red to grey.
@@ -46,34 +50,25 @@ def background() -> Image.Image:
 
 
 def lettering(text: str, font: str, size: int, fill: tuple[int, int, int]) -> Image.Image:
-    face, pad, stroke = ImageFont.truetype(font, size * PAGE_ZOOM), 8 * PAGE_ZOOM, (2 if size > 60 else 1) * PAGE_ZOOM
+    zoom = LETTERING_ZOOM
+    face, pad, stroke = ImageFont.truetype(font, size * zoom), 4 * zoom, (2 if size > 60 else 1) * zoom
     left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls", stroke_width=stroke)
-    ink = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
-    ImageDraw.Draw(ink).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls", stroke_width=stroke, stroke_fill=BRONZE)
-    image = shadowed(ink, blur=3 * PAGE_ZOOM, opacity=0.45, drop=2 * PAGE_ZOOM)
+    image = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
+    ImageDraw.Draw(image).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls", stroke_width=stroke, stroke_fill=BRONZE)
     # Trimmed to the ink sideways so headings line up with the text's left edge.
-    ink_left, _, ink_right, _ = ink.getbbox()
+    ink_left, _, ink_right, _ = image.getbbox()
     return image.crop((ink_left, 0, ink_right, image.height))
-
-
-def shadowed(image: Image.Image, blur: float, opacity: float, drop: int = 0) -> Image.Image:
-    shadow = Image.new("RGBA", image.size, SHADE + (0,))
-    shadow.putalpha(image.getchannel("A").filter(ImageFilter.GaussianBlur(blur)).point(lambda a: round(a * opacity)))
-    out = Image.new("RGBA", image.size)
-    out.alpha_composite(shadow, (0, drop))
-    out.alpha_composite(image)
-    return out
 
 
 def page_preview(die: Die, preset: Preset, at: Layout) -> Image.Image:
     # The page's previews get a faint dark edge and halo, unseen on dark pages but enough to carry them on light ones.
-    image = strip.render(die, dataclasses.replace(preset, outline=1.0, outline_opacity=0.45), at, PAGE_ZOOM)
-    pad = 8 * PAGE_ZOOM
+    image = strip.render(die, dataclasses.replace(preset, outline=1.0, outline_opacity=0.45), at, PREVIEW_ZOOM)
+    pad = 8 * PREVIEW_ZOOM
     padded = Image.new("RGBA", (image.width + 2 * pad, image.height + 2 * pad))
     padded.alpha_composite(image, (pad, pad))
-    halo = padded.getchannel("A").filter(ImageFilter.MaxFilter(2 * PAGE_ZOOM + 1))
+    halo = padded.getchannel("A").filter(ImageFilter.MaxFilter(2 * PREVIEW_ZOOM + 1))
     shade = Image.new("RGBA", padded.size, SHADE + (0,))
-    shade.putalpha(halo.filter(ImageFilter.GaussianBlur(2.5 * PAGE_ZOOM)).point(lambda a: round(a * 0.55)))
+    shade.putalpha(halo.filter(ImageFilter.GaussianBlur(2.5 * PREVIEW_ZOOM)).point(lambda a: round(a * 0.55)))
     shade.alpha_composite(padded)
     return shade
 
@@ -141,7 +136,7 @@ def flipbook(dice: list[Die]) -> None:
     at = strip.layout(dice, p)
     looks = {}
     for die in dice:
-        image = strip.render(die, p, at, FLIPBOOK_SCALE * PAGE_ZOOM)
+        image = strip.render(die, p, at, FLIPBOOK_SCALE * FLIPBOOK_ZOOM)
         looks.setdefault(image.tobytes(), image)
     images = list(looks.values())
     pages = [images[i] for i in colour_tour(images)]
@@ -152,7 +147,21 @@ def flipbook(dice: list[Die]) -> None:
         for step in range(1, FLIPBOOK_FADE_FRAMES + 1):
             frames.append(crossfade(page, following, step / (FLIPBOOK_FADE_FRAMES + 1)))
             durations.append(FLIPBOOK_FADE)
-    frames[0].save(MEDIA / "flipbook.webp", save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=90, method=6)
+    frames[0].save(MEDIA / "flipbook.webp", save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=80, method=6)
+
+
+def show_at_size(documents: list[Path]) -> None:
+    # Each image is shown at its drawn size divided by the zoom it was drawn at.
+    zooms = {name: LETTERING_ZOOM for name in LETTERING} | {name: PREVIEW_ZOOM for name in build.read_presets()} | {"flipbook": FLIPBOOK_ZOOM}
+
+    def width(name: str) -> int:
+        return round(Image.open(MEDIA / name).width / zooms[Path(name).stem])
+
+    for document in documents:
+        text = document.read_text(encoding="utf-8")
+        text = re.sub(r'<img src="media/([^"]+)" width="\d+"', lambda m: f'<img src="media/{m[1]}" width="{width(m[1])}"', text)
+        text = re.sub(r"\[img width=\d+\]([^\[]*/media/([^\[]+))\[/img\]", lambda m: f"[img width={width(m[2])}]{m[1]}[/img]", text)
+        document.write_text(text, encoding="utf-8")
 
 
 def main() -> None:
@@ -166,6 +175,7 @@ def main() -> None:
     flipbook(dice)
     for name, spec in LETTERING.items():
         lettering(*spec).save(MEDIA / f"{name}.png")
+    show_at_size([build.ROOT / "README.md", build.ROOT / "description.bbcode"])
     p = presets["percentages"]
     at = strip.layout(dice, p)
     main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")

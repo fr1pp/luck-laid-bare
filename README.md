@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/title.png" width="578" alt="Luck Laid Bare">
+  <img src="media/title.png" width="579" alt="Luck Laid Bare">
   <br><br>
   <img src="media/flipbook.webp" width="830" alt="Every distinct die in the game, one after another">
 </p>
@@ -33,13 +33,13 @@ Sizes, with the likeliest faces glowing.<br>
 <img src="media/installation.png" width="178" alt="Installation"><br>
 Install one preset with Vortex, or extract it into `KingdomComeDeliverance2\Mods\` (create the Mods folder if it doesn't exist). Only one preset can be installed at a time.
 
-<img src="media/uninstallation.png" width="222" alt="Uninstallation"><br>
+<img src="media/uninstallation.png" width="223" alt="Uninstallation"><br>
 Delete the `LuckLaidBare_` folder from `KingdomComeDeliverance2\Mods\`.
 
 <img src="media/compatibility.png" width="213" alt="Compatibility"><br>
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
-<img src="media/source.png" width="110" alt="Source"><br>
+<img src="media/source.png" width="109" alt="Source"><br>
 Everything is built from the game files with [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
 
 | Recipe | Does |
