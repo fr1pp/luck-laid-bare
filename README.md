@@ -49,4 +49,6 @@ Everything is built from the game files with [uv](https://docs.astral.sh/uv/) an
 | `just media` | Renders the images on this page and the Nexus gallery |
 | `just check` | Lints with ruff |
 
-`assets/` is committed, so building needs no game install. Presets are set in `presets.toml`. Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
+Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
+
+Code is MIT licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to Warhorse Studios.
