@@ -2,7 +2,7 @@ import dataclasses
 import itertools
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import build
 import strip
@@ -12,11 +12,11 @@ from strip import Die, Layout, Preset
 
 MEDIA, GALLERY = build.ROOT / "media", build.DIST / "gallery"
 W, H = 1920, 1080
-GOLD, WHITE = (253, 234, 136), (255, 255, 255)
+GOLD, WHITE, BRONZE, SHADE = (253, 234, 136), (255, 255, 255), (92, 62, 14), (12, 16, 24)
 TITLE_FONT = str(ASSETS / "fonts" / "Kingdom Come Display Md Display.ttf")
 ITALIC_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular Italic.ttf")
 REGULAR_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular.ttf")
-# Text the mod page description shows as images, in the game's fonts.
+# Text the mod page description shows as images, in the game's fonts. Outlined so it reads on light pages too.
 LETTERING = {
     "title": ("Luck Laid Bare", TITLE_FONT, 88, GOLD),
     "presets": ("Presets", TITLE_FONT, 36, GOLD),
@@ -44,13 +44,35 @@ def background() -> Image.Image:
 
 
 def lettering(text: str, font: str, size: int, fill: tuple[int, int, int]) -> Image.Image:
-    face, pad = ImageFont.truetype(font, size), 4
-    left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls")
-    image = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
-    ImageDraw.Draw(image).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls")
+    face, pad, stroke = ImageFont.truetype(font, size), 8, 2 if size > 60 else 1
+    left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls", stroke_width=stroke)
+    ink = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
+    ImageDraw.Draw(ink).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls", stroke_width=stroke, stroke_fill=BRONZE)
+    image = shadowed(ink, blur=3, opacity=0.45, drop=2)
     # Trimmed to the ink sideways so headings line up with the text's left edge.
-    ink_left, _, ink_right, _ = image.getbbox()
+    ink_left, _, ink_right, _ = ink.getbbox()
     return image.crop((ink_left, 0, ink_right, image.height))
+
+
+def shadowed(image: Image.Image, blur: float, opacity: float, drop: int = 0) -> Image.Image:
+    shadow = Image.new("RGBA", image.size, SHADE + (0,))
+    shadow.putalpha(image.getchannel("A").filter(ImageFilter.GaussianBlur(blur)).point(lambda a: round(a * opacity)))
+    out = Image.new("RGBA", image.size)
+    out.alpha_composite(shadow, (0, drop))
+    out.alpha_composite(image)
+    return out
+
+
+def page_preview(die: Die, preset: Preset, at: Layout) -> Image.Image:
+    # The page's previews get a faint dark edge and halo, unseen on dark pages but enough to carry them on light ones.
+    image = strip.render(die, dataclasses.replace(preset, outline=1.0, outline_opacity=0.45), at)
+    padded = Image.new("RGBA", (image.width + 16, image.height + 16))
+    padded.alpha_composite(image, (8, 8))
+    halo = padded.getchannel("A").filter(ImageFilter.MaxFilter(3))
+    shade = Image.new("RGBA", padded.size, SHADE + (0,))
+    shade.putalpha(halo.filter(ImageFilter.GaussianBlur(2.5)).point(lambda a: round(a * 0.55)))
+    shade.alpha_composite(padded)
+    return shade
 
 
 def enlarge(image: Image.Image, scale: float) -> Image.Image:
@@ -142,7 +164,7 @@ def main() -> None:
     MEDIA.mkdir(exist_ok=True)
     GALLERY.mkdir(parents=True, exist_ok=True)
     for name, preset in presets.items():
-        strip.render(by_name[PREVIEW_DIE], preset, strip.layout(dice, preset)).save(MEDIA / f"{name}.png")
+        page_preview(by_name[PREVIEW_DIE], preset, strip.layout(dice, preset)).save(MEDIA / f"{name}.png")
     flipbook(dice)
     for name, spec in LETTERING.items():
         lettering(*spec).save(MEDIA / f"{name}.png")

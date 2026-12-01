@@ -15,7 +15,7 @@ FACE = 64
 IMG_WIDTH = 661  # of the description field, in the UI's units
 SCREEN_WIDTH = 401  # of the strip on a 1440p screen, in pixels
 EDGE_SAMPLES, LABEL_SAMPLES = 4, 8
-BLUE, WHITE, CHALK = (0x66, 0xBF, 0xFF), (255, 255, 255), (0xE9, 0xE2, 0xCF)
+BLUE, WHITE, CHALK, INK = (0x66, 0xBF, 0xFF), (255, 255, 255), (0xE9, 0xE2, 0xCF), (12, 16, 24)
 BASELINE = 67
 MARK_TOP = FACE - faces.EDGE[1] + 3
 
@@ -27,6 +27,9 @@ class Preset:
     label: str
     label_colour: str = "white_to_blue"
     knockout: float = 0.0  # screen pixels cut from the face around its label
+    outline: float = 0.0  # pixels of dark edge under each label, so light labels read on white
+    outline_opacity: float = 0.5
+    track_backing: float = 0.3  # share of the outline's ink behind a bar's track
     glow: bool = True
     glow_radius: float = 5.5
     rim_tint: float = 0.35
@@ -163,7 +166,9 @@ def bar_label(odds: float, p: Preset, ink: tuple[int, int, int]) -> list[Part]:
         for k in range(5)
     ]
     end, fair = x + width * odds / 100, x + width / 6
-    notch = [(fair - 0.5, y - 1), (fair + 0.5, y - 1), (fair + 0.5, y + height + 1), (fair - 0.5, y + height + 1)]
+    # Outlined bars keep the tick inside the track, where the outline would otherwise frame its overhang.
+    over = 0 if p.outline else 1
+    notch = [(fair - 0.5, y - over), (fair + 0.5, y - over), (fair + 0.5, y + height + over), (fair - 0.5, y + height + over)]
     fill = [(min(u, end), v) for u, v in track]
     return [(WHITE, p.bar_track, [track]), *([(ink, 1.0, [fill])] if odds else []), ((0, 0, 0), 0.7, [notch])]
 
@@ -310,7 +315,21 @@ def render_faces(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.I
         cut = np.zeros(size[::-1])
         for _, _, contours in parts:
             cut = np.maximum(cut, coverage(contours, dx, at.top, size, knockout))
-        labels.append((cut, [solid(c, a * coverage(contours, dx, at.top, size)) for c, a, contours in parts]))
+        inks = [solid(c, a * coverage(contours, dx, at.top, size)) for c, a, contours in parts]
+        if p.outline and parts:
+            # A ring outside the light parts, and a faint ink behind translucent ones so a white bar fill still shows on white.
+            shape, grown, backing = (np.zeros(size[::-1]) for _ in range(3))
+            for colour, opacity, contours in parts:
+                if sum(colour) < 3 * 128:
+                    continue
+                inside = coverage(contours, dx, at.top, size)
+                shape = np.maximum(shape, inside)
+                grown = np.maximum(grown, coverage(contours, dx, at.top, size, p.outline))
+                if opacity < 1:
+                    backing = np.maximum(backing, inside)
+            edge = np.clip(grown - shape, 0, 1) + backing * p.track_backing
+            inks.insert(0, solid(INK, p.outline_opacity * np.clip(edge, 0, 1)))
+        labels.append((cut, inks))
 
     strip = np.zeros((at.height, at.width, 4))
     if any(likeliest):
