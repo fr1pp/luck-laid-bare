@@ -69,8 +69,15 @@ def main() -> None:
     p = presets["percentages"]
     at = strip.layout(dice, p)
     main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")
-    for n, die in enumerate(dice, 1):
-        card(die, p, at).convert("RGB").save(GALLERY / f"{n:02}_{die.name}.png")
+    layouts = [(preset, strip.layout(dice, preset)) for preset in presets.values()]
+    showcased = [by_name[name] for name, _ in SHOWCASE]
+    turn = 0
+    for n, die in enumerate(showcased + [die for die in dice if die not in showcased], 1):
+        # A fair die drawn without labels shows six identical faces, so it takes the next preset that has them.
+        while len(set(die.weights)) == 1 and layouts[turn % len(layouts)][0].label == "none":
+            turn += 1
+        card(die, *layouts[turn % len(layouts)]).convert("RGB").save(GALLERY / f"{n:02}_{die.name}.png")
+        turn += 1
 
 
 if __name__ == "__main__":
