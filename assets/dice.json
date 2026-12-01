@@ -18,7 +18,8 @@
    1,
    2,
    1
-  ]
+  ],
+  "title": "Unbalanced die"
  },
  {
   "name": "die_Matematikova",
@@ -39,7 +40,8 @@
    7,
    1,
    1
-  ]
+  ],
+  "title": "Mathematician's die"
  },
  {
   "name": "dieSkull",
@@ -60,7 +62,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Hugo's die"
  },
  {
   "name": "dieLucky",
@@ -81,7 +84,8 @@
    3,
    4,
    6
-  ]
+  ],
+  "title": "Lucky die"
  },
  {
   "name": "die_Vozkova",
@@ -102,7 +106,8 @@
    2,
    2,
    2
-  ]
+  ],
+  "title": "Wagoner's die"
  },
  {
   "name": "zachranaPtacka_die_sad_sergeant",
@@ -123,7 +128,8 @@
    1,
    6,
    3
-  ]
+  ],
+  "title": "Sad Greaser's die"
  },
  {
   "name": "die_Gamblerova_good",
@@ -144,7 +150,8 @@
    3,
    5,
    3
-  ]
+  ],
+  "title": "Cautious cheater's die"
  },
  {
   "name": "die_Antiocha",
@@ -165,7 +172,8 @@
    1,
    1,
    3
-  ]
+  ],
+  "title": "Saint Antiochus' die"
  },
  {
   "name": "dieEven",
@@ -186,7 +194,8 @@
    8,
    2,
    8
-  ]
+  ],
+  "title": "Even die"
  },
  {
   "name": "dieTeeth_c",
@@ -207,7 +216,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Wisdom tooth die"
  },
  {
   "name": "dieStripping",
@@ -228,7 +238,8 @@
    2,
    3,
    3
-  ]
+  ],
+  "title": "Strip die"
  },
  {
   "name": "dieOdd",
@@ -249,7 +260,8 @@
    2,
    8,
    2
-  ]
+  ],
+  "title": "Odd die"
  },
  {
   "name": "dieHolyTrinity",
@@ -270,7 +282,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Holy Trinity die"
  },
  {
   "name": "dieTeeth_b",
@@ -291,7 +304,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Premolar die"
  },
  {
   "name": "die_Kralova",
@@ -312,7 +326,8 @@
    8,
    4,
    3
-  ]
+  ],
+  "title": "King's die"
  },
  {
   "name": "dieAdversity",
@@ -333,7 +348,8 @@
    2,
    2,
    1
-  ]
+  ],
+  "title": "Unlucky die"
  },
  {
   "name": "dieNormal",
@@ -354,7 +370,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Ordinary die"
  },
  {
   "name": "die_aranka ",
@@ -375,7 +392,8 @@
    1,
    6,
    1
-  ]
+  ],
+  "title": "Aranka's die"
  },
  {
   "name": "die_Tengri",
@@ -396,7 +414,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Tengri’s die"
  },
  {
   "name": "die_Ci",
@@ -417,7 +436,8 @@
    3,
    3,
    6
-  ]
+  ],
+  "title": "Ci die"
  },
  {
   "name": "die_Lu",
@@ -438,7 +458,8 @@
    3,
    3,
    6
-  ]
+  ],
+  "title": "Lu die"
  },
  {
   "name": "zachranaPtacka_die_trojak",
@@ -459,7 +480,8 @@
    1,
    2,
    1
-  ]
+  ],
+  "title": "Trinity die"
  },
  {
   "name": "problemovejParchant_pearlDice",
@@ -480,7 +502,8 @@
    1,
    3,
    3
-  ]
+  ],
+  "title": "Mother-of-pearl die"
  },
  {
   "name": "dieKingdomCome",
@@ -501,7 +524,8 @@
    2,
    2,
    4
-  ]
+  ],
+  "title": "Heavenly Kingdom die"
  },
  {
   "name": "zachranaPtacka_die_mud",
@@ -522,7 +546,8 @@
    1,
    7,
    1
-  ]
+  ],
+  "title": "Grimy die"
  },
  {
   "name": "die_Gamblerova_bad",
@@ -543,7 +568,8 @@
    3,
    7,
    3
-  ]
+  ],
+  "title": "Lousy gambler's die"
  },
  {
   "name": "zachranaPtacka_die_klobas",
@@ -564,7 +590,8 @@
    2,
    3,
    4
-  ]
+  ],
+  "title": "Greasy die"
  },
  {
   "name": "dieDevil",
@@ -585,7 +612,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Devil's head die"
  },
  {
   "name": "dieBalatro",
@@ -606,7 +634,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Balatro's die"
  },
  {
   "name": "dieBalanced",
@@ -627,7 +656,8 @@
    1,
    1,
    3
-  ]
+  ],
+  "title": "Shrinking die"
  },
  {
   "name": "dieUnlucky",
@@ -648,7 +678,8 @@
    5,
    5,
    1
-  ]
+  ],
+  "title": "Die of misfortune"
  },
  {
   "name": "die_e",
@@ -669,7 +700,8 @@
    3,
    3,
    6
-  ]
+  ],
+  "title": "Fer die"
  },
  {
   "name": "die_sarlatan",
@@ -690,7 +722,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "St. Stephen's die"
  },
  {
   "name": "die_Kolacova",
@@ -711,7 +744,8 @@
    3,
    0,
    0
-  ]
+  ],
+  "title": "Pie die"
  },
  {
   "name": "dieFavourable",
@@ -732,7 +766,8 @@
    1,
    6,
    4
-  ]
+  ],
+  "title": "Favourable die"
  },
  {
   "name": "dieCursed",
@@ -753,7 +788,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Monk's die"
  },
  {
   "name": "zikmunduvTabor_grozavGotchaDie",
@@ -774,7 +810,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Grozav's lucky die"
  },
  {
   "name": "dieTeeth_a",
@@ -795,7 +832,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Molar die"
  },
  {
   "name": "prepadeni_dieBarn",
@@ -816,7 +854,8 @@
    1,
    1,
    1
-  ]
+  ],
+  "title": "Weighted die"
  },
  {
   "name": "dieBlue",
@@ -837,7 +876,8 @@
    1,
    6,
    3
-  ]
+  ],
+  "title": "Painted die"
  },
  {
   "name": "malir_die_r",
@@ -858,7 +898,8 @@
    2,
    2,
    1
-  ]
+  ],
+  "title": "Painter's die R"
  },
  {
   "name": "malir_die_g",
@@ -879,7 +920,8 @@
    2,
    2,
    1
-  ]
+  ],
+  "title": "Painter's die G"
  },
  {
   "name": "malir_die_b",
@@ -900,6 +942,7 @@
    2,
    2,
    1
-  ]
+  ],
+  "title": "Painter's die B"
  }
 ]

@@ -66,6 +66,7 @@ def read_dice(game: Path) -> list[dict]:
                     "name": el.get("Name"),
                     "icon": el.get("IconId"),
                     "ui_info": el.get("UIInfo"),
+                    "ui_name": el.get("UIName"),
                     "values": values,
                     "weights": weights,
                     "model": Path(el.get("Model")).name.removesuffix(".cgf"),
@@ -293,6 +294,9 @@ def main() -> None:
         Image.open(io.BytesIO(ui.read(ICON.format(icon)))).convert("RGBA").save(ASSETS / "icons" / f"{icon}.png")
     for look, (_, material) in looks.items():
         face_strip(objects, look, material).save(ASSETS / "textures" / f"{look}.png")
+    english = read_descriptions(game / "Localization" / "English_xml.pak", {die["ui_name"] for die in dice})
+    for die in dice:
+        die["title"] = english[die.pop("ui_name")]
     write_json("dice.json", dice)
 
     keys = {die["ui_info"] for die in dice}

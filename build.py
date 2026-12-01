@@ -21,7 +21,7 @@ DESCRIPTION_SIZE = 38
 
 def read_dice() -> list[Die]:
     dice = json.loads((ASSETS / "dice.json").read_text(encoding="utf-8"))
-    return [Die(d["name"], d["icon"], d["ui_info"], tuple(d["values"]), tuple(d["weights"])) for d in dice]
+    return [Die(d["name"], d["title"], d["icon"], d["ui_info"], tuple(d["values"]), tuple(d["weights"])) for d in dice]
 
 
 def read_presets() -> dict[str, Preset]:

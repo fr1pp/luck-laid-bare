@@ -1,0 +1,77 @@
+import dataclasses
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import build
+import strip
+from faces import ASSETS
+from strip import Die, Layout, Preset
+
+MEDIA, GALLERY = build.ROOT / "media", build.DIST / "gallery"
+W, H = 1920, 1080
+GOLD, WHITE = (253, 234, 136), (255, 255, 255)
+TITLE_FONT = str(ASSETS / "fonts" / "Kingdom Come Display Md Display.ttf")
+ITALIC_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular Italic.ttf")
+PREVIEW_DIE = "dieFavourable"
+# Pip, art, pip, art, pip, art, running red to grey.
+SHOWCASE = [("dieCursed", 1), ("dieDevil", 0), ("malir_die_g", 3), ("dieBalatro", 0), ("zachranaPtacka_die_sad_sergeant", 4), ("dieSkull", 1)]
+
+
+def background() -> Image.Image:
+    y, x = np.mgrid[0:H, 0:W]
+    t = np.clip(np.hypot((x - W / 2) / (W / 2), (y - H * 0.55) / (H / 2)) / 1.2, 0, 1)[..., None]
+    rgb = np.array([6, 15, 27]) * (1 - t) + np.array([0, 1, 4]) * t
+    return Image.fromarray(rgb.astype(np.uint8)).convert("RGBA")
+
+
+def enlarge(image: Image.Image, scale: float) -> Image.Image:
+    image = image.crop(image.getbbox())
+    return image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
+
+
+def main_image(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.Image:
+    faces = enlarge(strip.render_faces(slots, dataclasses.replace(p, glow=False), at), 3.0)
+    image, title = background(), ImageFont.truetype(TITLE_FONT, 175)
+    draw = ImageDraw.Draw(image)
+    ascent = -draw.textbbox((0, 0), "Luck Laid Bare", font=title, anchor="ls")[1]
+    baseline = (H - (ascent + 130 + faces.height)) // 2 + ascent
+    draw.text((W // 2, baseline), "Luck Laid Bare", font=title, fill=GOLD, anchor="ms")
+    image.alpha_composite(faces, ((W - faces.width) // 2, baseline + 130))
+    return image
+
+
+def card(die: Die, p: Preset, at: Layout) -> Image.Image:
+    # The whole strip, glow margins included, so every card lays out the same.
+    scale = 3.6
+    faces = strip.render(die, p, at)
+    faces = faces.resize((round(faces.width * scale), round(faces.height * scale)), Image.LANCZOS)
+    margin = round(at.top * scale)
+    icon = Image.open(ASSETS / "icons" / f"{die.icon}.png").resize((200, 200), Image.LANCZOS)
+    image = background()
+    left, top = (W - faces.width) // 2 + margin, (H - (230 + 120 + faces.height - margin)) // 2
+    image.alpha_composite(icon, (left, top + 15))
+    draw = ImageDraw.Draw(image)
+    draw.text((left + 230, top + 105), die.title, font=ImageFont.truetype(TITLE_FONT, 100), fill=GOLD, anchor="ls")
+    draw.text((left + 233, top + 200), "Dice", font=ImageFont.truetype(ITALIC_FONT, 70), fill=WHITE, anchor="ls")
+    image.alpha_composite(faces, (left - margin, top + 350 - margin))
+    return image
+
+
+def main() -> None:
+    dice = build.read_dice()
+    by_name = {die.name: die for die in dice}
+    presets = build.read_presets()
+    MEDIA.mkdir(exist_ok=True)
+    GALLERY.mkdir(parents=True, exist_ok=True)
+    for name, preset in presets.items():
+        strip.render(by_name[PREVIEW_DIE], preset, strip.layout(dice, preset)).save(MEDIA / f"{name}.png")
+    p = presets["percentages"]
+    at = strip.layout(dice, p)
+    main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")
+    for n, die in enumerate(dice, 1):
+        card(die, p, at).convert("RGB").save(GALLERY / f"{n:02}_{die.name}.png")
+
+
+if __name__ == "__main__":
+    main()

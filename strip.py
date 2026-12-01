@@ -70,6 +70,7 @@ class Preset:
 @dataclass(frozen=True)
 class Die:
     name: str
+    title: str
     icon: str
     ui_info: str
     values: tuple[int, ...]
@@ -292,14 +293,19 @@ def glow(layers: list[np.ndarray], p: Preset) -> np.ndarray:
 
 
 def render(die: Die, p: Preset, at: Layout) -> Image.Image:
-    size, most = (at.width, at.height), max(die.odds)
+    return render_faces([(die, i) for i in range(6)], p, at)
+
+
+def render_faces(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.Image:
+    size = (at.width, at.height)
     knockout = p.knockout * at.width / SCREEN_WIDTH
-    likeliest = [p.glow and x == most and most > 100 / 6 for x in die.odds]
-    layers, labels = [], []
-    for i, (value, odds) in enumerate(zip(die.values, die.odds, strict=True)):
-        layer = face_layer(faces.face(die.icon, value), p, at, i, 1 - p.shrink * (most - odds) / most, likeliest[i])
+    layers, labels, likeliest = [], [], []
+    for slot, (die, i) in enumerate(slots):
+        most, odds = max(die.odds), die.odds[i]
+        likeliest.append(p.glow and odds == most and most > 100 / 6)
+        layer = face_layer(faces.face(die.icon, die.values[i]), p, at, slot, 1 - p.shrink * (most - odds) / most, likeliest[-1])
         layers.append(grey_out(layer, p) if p.grey_zero and odds == 0 else layer)
-        dx = at.left + i * at.pitch
+        dx = at.left + slot * at.pitch
         parts = label(die, i, p, at.hang)
         cut = np.zeros(size[::-1])
         for _, _, contours in parts:
