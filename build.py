@@ -20,12 +20,12 @@ DESCRIPTION_SIZE = 38
 
 
 def read_dice() -> list[Die]:
-    dice = json.loads((ASSETS / "dice.json").read_text())
+    dice = json.loads((ASSETS / "dice.json").read_text(encoding="utf-8"))
     return [Die(d["name"], d["icon"], d["ui_info"], tuple(d["values"]), tuple(d["weights"])) for d in dice]
 
 
 def read_presets() -> dict[str, Preset]:
-    return {name: Preset(**settings) for name, settings in tomllib.loads((ROOT / "presets.toml").read_text()).items()}
+    return {name: Preset(**settings) for name, settings in tomllib.loads((ROOT / "presets.toml").read_text(encoding="utf-8")).items()}
 
 
 def dds(image: Image.Image) -> bytes:
@@ -82,7 +82,7 @@ def save_preview(name: str, images: list[Image.Image], layout: Layout) -> None:
 
 def main() -> None:
     dice = read_dice()
-    languages = json.loads((ASSETS / "descriptions.json").read_text())
+    languages = json.loads((ASSETS / "descriptions.json").read_text(encoding="utf-8"))
     DIST.mkdir(exist_ok=True)
     PREVIEWS.mkdir(exist_ok=True)
     for name, preset in read_presets().items():

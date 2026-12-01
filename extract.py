@@ -3,6 +3,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
@@ -27,8 +28,9 @@ ICON = "Libs/UI/Textures/Icons/Items/{}_icon.dds"
 SIDES, SIDE_CELLS = "Libs/UI/Textures/dice_sides.dds", (4, 78, 151, 224, 297, 370, 443)
 # Where each value's face points on every die model: (axis, direction).
 VALUE_AXES = ((2, 1), (1, 1), (0, -1), (0, 1), (1, -1), (2, -1))
-# DDS format codes of the dice textures (BC1 and BC3, sRGB) as ones Pillow reads.
-FOURCC = {72: b"DXT1", 78: b"DXT5"}
+# DXGI formats of the dice textures (BC1 and BC3, sRGB): the code Pillow reads them by, and bytes per 4x4 block.
+FORMATS = {72: (b"DXT1", 8), 78: (b"DXT5", 16)}
+DX10_HEADER = 148
 
 
 class Paks:
@@ -37,8 +39,11 @@ class Paks:
         for path in sorted((game / "Data").glob(pattern)):
             pak = zipfile.ZipFile(path)
             for name in pak.namelist():
-                if name.lower().startswith(folder.lower()):
-                    self.files.setdefault(name.lower(), (pak, name))
+                if not name.lower().startswith(folder.lower()):
+                    continue
+                if name.lower() in self.files:
+                    raise ValueError(f"{name} is in both {self.files[name.lower()][0].filename} and {path}")
+                self.files[name.lower()] = (pak, name)
 
     def read(self, name: str) -> bytes:
         pak, entry = self.files[name.lower()]
@@ -53,7 +58,7 @@ def read_dice(game: Path) -> list[dict]:
     with zipfile.ZipFile(game / "Data" / "Tables.pak") as pak:
         for entry in sorted(pak.namelist()):
             # item__system.xml only holds a developer test die.
-            if not re.fullmatch(r"Libs/Tables/item/item.*\.xml", entry, re.IGNORECASE) or entry.endswith("__system.xml"):
+            if not re.fullmatch(r"Libs/Tables/item/item.*\.xml", entry, re.IGNORECASE) or entry.lower().endswith("__system.xml"):
                 continue
             for el in ET.fromstring(pak.read(entry)).iter("Die"):
                 values, weights = ([int(v) for v in el.get(key).split()] for key in ("SideValues", "SideWeights"))
@@ -89,22 +94,28 @@ def streamed_texture(paks: Paks, path: str) -> Image.Image:
     header = paks.read(path)
     height, width = struct.unpack_from("<II", header, 12)
     (code,) = struct.unpack_from("<I", header, 128)
-    part = 1
+    if code not in FORMATS:
+        raise ValueError(f"{path} is in DXGI format {code}, which extraction doesn't read")
+    fourcc, block = FORMATS[code]
+    size = -(-width // 4) * -(-height // 4) * block
+    # Larger textures keep their mips in numbered parts, the largest in the highest.
+    part = 0
     while f"{path}.{part + 1}" in paks:
         part += 1
-    pixels = paks.read(f"{path}.{part}")
-    legacy = struct.pack("<4s7I44x2I4s20x5I", b"DDS ", 124, 0x81007, height, width, len(pixels), 0, 1, 32, 4, FOURCC[code], 0x1000, 0, 0, 0, 0)
+    pixels = (paks.read(f"{path}.{part}") if part else header[DX10_HEADER:])[:size]
+    legacy = struct.pack("<4s7I44x2I4s20x5I", b"DDS ", 124, 0x81007, height, width, size, 0, 1, 32, 4, fourcc, 0x1000, 0, 0, 0, 0)
     return Image.open(io.BytesIO(legacy + pixels)).convert("RGBA")
 
 
-def face_boxes(cgfm: bytes) -> dict[tuple[int, int], tuple[float, float, float, float]]:
+def face_boxes(cgfm: bytes, model: str) -> dict[tuple[int, int], tuple[float, float, float, float]]:
     _, _, count, table = struct.unpack_from("<4sIII", cgfm)
     streams = {}
     for i in range(count):
         kind, _, _, _, offset = struct.unpack_from("<HHIII", cgfm, table + 16 * i)
         if kind == 0x1016:
             _, stream, items, size = struct.unpack_from("<4I", cgfm, offset)
-            streams[stream] = np.frombuffer(cgfm, np.uint8, items * size, offset + 24).reshape(items, size)
+            # The first mesh is the die itself; any later ones are its lower details.
+            streams.setdefault(stream, np.frombuffer(cgfm, np.uint8, items * size, offset + 24).reshape(items, size))
     vertices, indices = streams[15], streams[5]
     position = np.ascontiguousarray(vertices[:, :6]).view("<f2").astype(float)
     uv = np.ascontiguousarray(vertices[:, 12:16]).view("<f2").astype(float)
@@ -116,6 +127,8 @@ def face_boxes(cgfm: bytes) -> dict[tuple[int, int], tuple[float, float, float, 
     boxes = {}
     for axis, sign in VALUE_AXES:
         facing = triangles[normal[:, axis] * sign >= 0.97]
+        if not len(facing):
+            raise ValueError(f"no side of {model} faces axis {axis} {'+' if sign > 0 else '-'}")
         depth = position[facing][:, :, axis].mean(axis=1) * sign
         facing = facing[depth > 0.7 * depth.max()]
         centres = uv[facing].mean(axis=1)
@@ -130,7 +143,7 @@ def face_strip(paks: Paks, model: str, material: str) -> Image.Image:
         material = re.search(rb"objects/manmade/[\w/]+", paks.read(f"{MODELS}{model}.cgf")).group().decode().rsplit("/", 1)[-1]
     diffuse = re.search(r'File="\./(\w+)\.tif" Map="Diffuse"', paks.read(f"{MODELS}{material}.mtl").decode()).group(1)
     texture = streamed_texture(paks, f"{MODELS}{diffuse}.dds")
-    boxes = face_boxes(paks.read(f"{MODELS}{model}.cgfm"))
+    boxes = face_boxes(paks.read(f"{MODELS}{model}.cgfm"), model)
     strip = Image.new("RGB", (6 * faces.SIZE, faces.SIZE))
     for value, side in enumerate(VALUE_AXES):
         left, top, right, bottom = boxes[side]
@@ -205,7 +218,7 @@ class Font:
     def __init__(self, tag: bytes):
         flags, name_length = tag[2], tag[4]
         self.tag = tag
-        self.style = "bold" if flags & 1 else "italic" if flags & 2 else "normal"
+        self.style = ("normal", "bold", "italic", "bold italic")[flags & 3]
         self.name = tag[5 : 5 + name_length].rstrip(b"\0").decode()
         self.table = 5 + name_length + 2
         (self.count,) = struct.unpack_from("<H", tag, self.table - 2)
@@ -256,23 +269,30 @@ def write_ttf(font: Font) -> None:
 
 
 def write_json(name: str, value: object) -> None:
-    (ASSETS / name).write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n")
+    (ASSETS / name).write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def main() -> None:
     game = Path(os.environ["KCD2"])
     ui, objects = Paks(game, "IPL_GameData.pak", "Libs/UI/"), Paks(game, "*Objects*.pak", MODELS)
     for folder in ("icons", "textures", "fonts"):
-        (ASSETS / folder).mkdir(parents=True, exist_ok=True)
-    build = json.loads((game / "whdlversions.json").read_text())
+        shutil.rmtree(ASSETS / folder, ignore_errors=True)
+        (ASSETS / folder).mkdir(parents=True)
+    build = json.loads((game / "whdlversions.json").read_text(encoding="utf-8"))
     write_json("game_version.json", {"branch": build["Preset"]["Branch"]["Name"], "assembly": build["Assembly"]["Id"]})
 
-    dice = read_dice(game)
+    dice, looks = read_dice(game), {}
     for die in dice:
         icon, model, material = die["icon"], die.pop("model"), die.pop("material")
-        Image.open(io.BytesIO(ui.read(ICON.format(icon)))).convert("RGBA").save(ASSETS / "icons" / f"{icon}.png")
         look = faces.MODELS.get(icon, icon)
-        face_strip(objects, look, material if look == model else "").save(ASSETS / "textures" / f"{look}.png")
+        if look not in faces.LOOKS:
+            raise ValueError(f"{die['name']} has icon {icon}, which has no look in faces.py")
+        source = (model, material if look == model else "")
+        if looks.setdefault(look, source) != source:
+            raise ValueError(f"dice that look like {look} have different textures: {looks[look]} and {source}")
+        Image.open(io.BytesIO(ui.read(ICON.format(icon)))).convert("RGBA").save(ASSETS / "icons" / f"{icon}.png")
+    for look, (_, material) in looks.items():
+        face_strip(objects, look, material).save(ASSETS / "textures" / f"{look}.png")
     write_json("dice.json", dice)
 
     keys = {die["ui_info"] for die in dice}

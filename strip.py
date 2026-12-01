@@ -168,7 +168,13 @@ def bar_label(odds: float, p: Preset, ink: tuple[int, int, int]) -> list[Part]:
 
 
 def label(die: Die, i: int, p: Preset, hang: int) -> list[Part]:
-    ink = CHALK if p.label_colour == "chalk" else tuple(mix(WHITE, BLUE, leads(die)[i]))
+    match p.label_colour:
+        case "chalk":
+            ink = CHALK
+        case "white_to_blue":
+            ink = tuple(mix(WHITE, BLUE, leads(die)[i]))
+        case _:
+            raise ValueError(f"unknown label_colour {p.label_colour!r}")
     match p.label:
         case "percent":
             return [(ink, 1.0, percent_label(die.percentages[i], p, hang))]
