@@ -1,10 +1,12 @@
 import dataclasses
+import itertools
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import build
 import strip
+from colour import to_lab
 from faces import ASSETS
 from strip import Die, Layout, Preset
 
@@ -14,6 +16,7 @@ GOLD, WHITE = (253, 234, 136), (255, 255, 255)
 TITLE_FONT = str(ASSETS / "fonts" / "Kingdom Come Display Md Display.ttf")
 ITALIC_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular Italic.ttf")
 PREVIEW_DIE = "dieFavourable"
+FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 110, 20, 2
 # Pip, art, pip, art, pip, art, running red to grey.
 SHOWCASE = [("dieCursed", 1), ("dieDevil", 0), ("malir_die_g", 3), ("dieBalatro", 0), ("zachranaPtacka_die_sad_sergeant", 4), ("dieSkull", 1)]
 
@@ -58,6 +61,55 @@ def card(die: Die, p: Preset, at: Layout) -> Image.Image:
     return image
 
 
+def colour_tour(images: list[Image.Image]) -> list[int]:
+    lab = []
+    for image in images:
+        pixels = np.asarray(image, float)
+        lab.append(to_lab(np.median(pixels[..., :3][pixels[..., 3] > 242], axis=0)))
+    gap = np.linalg.norm(np.array(lab)[:, None] - np.array(lab)[None], axis=2)
+    tour = [0]
+    while len(tour) < len(images):
+        tour.append(min((j for j in range(len(images)) if j not in tour), key=lambda j: gap[tour[-1], j]))
+    shortened = True
+    while shortened:
+        shortened = False
+        for i, j in itertools.combinations(range(1, len(tour)), 2):
+            a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % len(tour)]
+            if gap[a, c] + gap[b, d] < gap[a, b] + gap[c, d] - 1e-9:
+                tour[i : j + 1] = reversed(tour[i : j + 1])
+                shortened = True
+    # The loop restarts across its biggest colour jump.
+    seam = int(np.argmax([gap[tour[k - 1], tour[k]] for k in range(len(tour))]))
+    return tour[seam:] + tour[:seam]
+
+
+def crossfade(a: Image.Image, b: Image.Image, t: float) -> Image.Image:
+    a, b = (np.asarray(image, float) / 255 for image in (a, b))
+    alpha = a[..., 3:] * (1 - t) + b[..., 3:] * t
+    premultiplied = a[..., :3] * a[..., 3:] * (1 - t) + b[..., :3] * b[..., 3:] * t
+    rgb = np.divide(premultiplied, alpha, out=np.zeros_like(premultiplied), where=alpha > 0)
+    return Image.fromarray((np.dstack((rgb, alpha)) * 255).round().astype(np.uint8), "RGBA")
+
+
+def flipbook(dice: list[Die]) -> None:
+    p = Preset(label="none", glow=False, grey_zero=False)
+    at = strip.layout(dice, p)
+    looks = {}
+    for die in dice:
+        image = strip.render(die, p, at)
+        looks.setdefault(image.tobytes(), image)
+    images = list(looks.values())
+    pages = [images[i].resize((round(at.width * FLIPBOOK_SCALE), round(at.height * FLIPBOOK_SCALE)), Image.LANCZOS) for i in colour_tour(images)]
+    frames, durations = [], []
+    for page, following in zip(pages, pages[1:] + pages[:1], strict=True):
+        frames.append(page)
+        durations.append(FLIPBOOK_HOLD)
+        for step in range(1, FLIPBOOK_FADE_FRAMES + 1):
+            frames.append(crossfade(page, following, step / (FLIPBOOK_FADE_FRAMES + 1)))
+            durations.append(FLIPBOOK_FADE)
+    frames[0].save(MEDIA / "flipbook.webp", save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=90, method=6)
+
+
 def main() -> None:
     dice = build.read_dice()
     by_name = {die.name: die for die in dice}
@@ -66,6 +118,7 @@ def main() -> None:
     GALLERY.mkdir(parents=True, exist_ok=True)
     for name, preset in presets.items():
         strip.render(by_name[PREVIEW_DIE], preset, strip.layout(dice, preset)).save(MEDIA / f"{name}.png")
+    flipbook(dice)
     p = presets["percentages"]
     at = strip.layout(dice, p)
     main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")
