@@ -31,7 +31,7 @@ LETTERING = {
     "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 26, WHITE),
 }
 PREVIEW_DIE = "dieFavourable"
-FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 110, 20, 2
+FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 160, 20, 2
 # Pip, art, pip, art, pip, art, running red to grey.
 SHOWCASE = [("dieCursed", 1), ("dieDevil", 0), ("malir_die_g", 3), ("dieBalatro", 0), ("zachranaPtacka_die_sad_sergeant", 4), ("dieSkull", 1)]
 
