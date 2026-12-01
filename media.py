@@ -48,7 +48,9 @@ def lettering(text: str, font: str, size: int, fill: tuple[int, int, int]) -> Im
     left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls")
     image = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
     ImageDraw.Draw(image).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls")
-    return image
+    # Trimmed to the ink sideways so headings line up with the text's left edge.
+    ink_left, _, ink_right, _ = image.getbbox()
+    return image.crop((ink_left, 0, ink_right, image.height))
 
 
 def enlarge(image: Image.Image, scale: float) -> Image.Image:
