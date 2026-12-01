@@ -51,4 +51,4 @@ Everything is built from the game files with [uv](https://docs.astral.sh/uv/) an
 
 Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
 
-Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to Warhorse Studios.
+Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to [Warhorse Studios](https://warhorsestudios.cz/en).
