@@ -15,6 +15,21 @@ W, H = 1920, 1080
 GOLD, WHITE = (253, 234, 136), (255, 255, 255)
 TITLE_FONT = str(ASSETS / "fonts" / "Kingdom Come Display Md Display.ttf")
 ITALIC_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular Italic.ttf")
+REGULAR_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular.ttf")
+# Text the mod page description shows as images, in the game's fonts.
+LETTERING = {
+    "title": ("Luck Laid Bare", TITLE_FONT, 110, GOLD),
+    "presets": ("Presets", TITLE_FONT, 44, GOLD),
+    "installation": ("Installation", TITLE_FONT, 44, GOLD),
+    "uninstallation": ("Uninstallation", TITLE_FONT, 44, GOLD),
+    "compatibility": ("Compatibility", TITLE_FONT, 44, GOLD),
+    "source": ("Source", TITLE_FONT, 44, GOLD),
+    "percentages_name": ("Percentages", REGULAR_FONT, 32, WHITE),
+    "bars_name": ("Bars", REGULAR_FONT, 32, WHITE),
+    "tallies_name": ("Tallies", REGULAR_FONT, 32, WHITE),
+    "sizes_name": ("Sizes", REGULAR_FONT, 32, WHITE),
+    "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 32, WHITE),
+}
 PREVIEW_DIE = "dieFavourable"
 FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 110, 20, 2
 # Pip, art, pip, art, pip, art, running red to grey.
@@ -26,6 +41,14 @@ def background() -> Image.Image:
     t = np.clip(np.hypot((x - W / 2) / (W / 2), (y - H * 0.55) / (H / 2)) / 1.2, 0, 1)[..., None]
     rgb = np.array([6, 15, 27]) * (1 - t) + np.array([0, 1, 4]) * t
     return Image.fromarray(rgb.astype(np.uint8)).convert("RGBA")
+
+
+def lettering(text: str, font: str, size: int, fill: tuple[int, int, int]) -> Image.Image:
+    face, pad = ImageFont.truetype(font, size), 4
+    left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls")
+    image = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
+    ImageDraw.Draw(image).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls")
+    return image
 
 
 def enlarge(image: Image.Image, scale: float) -> Image.Image:
@@ -119,6 +142,8 @@ def main() -> None:
     for name, preset in presets.items():
         strip.render(by_name[PREVIEW_DIE], preset, strip.layout(dice, preset)).save(MEDIA / f"{name}.png")
     flipbook(dice)
+    for name, spec in LETTERING.items():
+        lettering(*spec).save(MEDIA / f"{name}.png")
     p = presets["percentages"]
     at = strip.layout(dice, p)
     main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")
