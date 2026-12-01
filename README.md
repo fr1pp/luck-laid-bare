@@ -34,7 +34,7 @@ Sizes, with the likeliest faces glowing.<br>
 Install one preset with Vortex, or extract it into `KingdomComeDeliverance2\Mods\` (create the Mods folder if it doesn't exist). Only one preset can be installed at a time.
 
 <img src="media/uninstallation.png" width="223" alt="Uninstallation"><br>
-Delete the `LuckLaidBare_` folder from `KingdomComeDeliverance2\Mods\`.
+Delete the `luck_laid_bare` folder from `KingdomComeDeliverance2\Mods\`.
 
 <img src="media/compatibility.png" width="213" alt="Compatibility"><br>
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.

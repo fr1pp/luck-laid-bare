@@ -5,7 +5,7 @@
     <modid>luck_laid_bare</modid>
     <description>Reveals every die's hidden weights and odds.</description>
     <author>fripp</author>
-    <version>0.3.0</version>
+    <version>0.3.1</version>
     <created_on>13.02.2025</created_on>
   </info>
 </kcd_mod>

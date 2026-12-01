@@ -15,6 +15,8 @@ from strip import Die, Layout, Preset
 ROOT = Path(__file__).parent
 DIST, PREVIEWS = ROOT / "dist", ROOT / "previews"
 MOD_ID = "LuckLaidBare"
+# Must equal the modid in mod.manifest: mod_order.txt lists mods by id, and some mod managers write folder names into it.
+FOLDER = "luck_laid_bare"
 TEXTURES = f"Libs/UI/Textures/{MOD_ID}"
 DESCRIPTION_SIZE = 38
 
@@ -59,7 +61,6 @@ def zip_bytes(files: dict[str, bytes | str]) -> bytes:
 
 
 def build_mod(name: str, dice: list[Die], layout: Layout, images: list[Image.Image], languages: dict[str, dict[str, str]]) -> None:
-    folder = f"{MOD_ID}_{name}"
     textures = {f"{TEXTURES}/{die.ui_info}.dds": dds(image) for die, image in zip(dice, images, strict=True)}
     files = {
         "mod.manifest": (ROOT / "mod.manifest").read_bytes(),
@@ -68,8 +69,8 @@ def build_mod(name: str, dice: list[Die], layout: Layout, images: list[Image.Ima
     for pak, texts in languages.items():
         rows = [(d.ui_info, texts[d.ui_info], description(d, layout, texts[d.ui_info])) for d in dice if texts.get(d.ui_info)]
         files[f"Localization/{pak}"] = zip_bytes({"luck_laid_bare.xml": localization_xml(rows)})
-    out = DIST / f"{folder}.zip"
-    out.write_bytes(zip_bytes({f"{folder}/{path}": data for path, data in files.items()}))
+    out = DIST / f"{MOD_ID}_{name}.zip"
+    out.write_bytes(zip_bytes({f"{FOLDER}/{path}": data for path, data in files.items()}))
     print(f"{out.name}: {len(dice)} dice, {len(languages)} languages, {layout.width}x{layout.height} textures")
 
 
