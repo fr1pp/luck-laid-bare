@@ -30,20 +30,16 @@ No numbers. Less likely faces are drawn smaller.<br>
 Sizes, with the likeliest faces glowing.<br>
 <img src="media/sizes_glow.png" alt="The Favourable die in the Sizes Glow preset">
 
-<img src="media/installation.png" alt="Installation">
-
+<img src="media/installation.png" alt="Installation"><br>
 Install one preset with Vortex, or extract it into `KingdomComeDeliverance2\Mods\` (create the Mods folder if it doesn't exist). Only one preset can be installed at a time.
 
-<img src="media/uninstallation.png" alt="Uninstallation">
-
+<img src="media/uninstallation.png" alt="Uninstallation"><br>
 Delete the `LuckLaidBare_` folder from `KingdomComeDeliverance2\Mods\`.
 
-<img src="media/compatibility.png" alt="Compatibility">
-
+<img src="media/compatibility.png" alt="Compatibility"><br>
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
-<img src="media/source.png" alt="Source">
-
+<img src="media/source.png" alt="Source"><br>
 Everything is built from the game files with [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
 
 | Recipe | Does |
