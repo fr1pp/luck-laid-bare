@@ -1,0 +1,905 @@
+[
+ {
+  "name": "dieUnbalanced",
+  "icon": "die_b",
+  "ui_info": "ui_in_dieUnbalanced",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   4,
+   1,
+   1,
+   2,
+   1
+  ]
+ },
+ {
+  "name": "die_Matematikova",
+  "icon": "die_j",
+  "ui_info": "ui_in_die_matematikova",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   4,
+   5,
+   6,
+   7,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieSkull",
+  "icon": "dieSkull",
+  "ui_info": "ui_in_dieSkull",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieLucky",
+  "icon": "die_o",
+  "ui_info": "ui_in_dieLucky",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   6,
+   1,
+   2,
+   3,
+   4,
+   6
+  ]
+ },
+ {
+  "name": "die_Vozkova",
+  "icon": "die_a",
+  "ui_info": "ui_in_die_vozkova",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   5,
+   6,
+   2,
+   2,
+   2
+  ]
+ },
+ {
+  "name": "zachranaPtacka_die_sad_sergeant",
+  "icon": "die_r_devil",
+  "ui_info": "ui_desc_zachranaPtacka_sad_sergeant_die",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   6,
+   6,
+   1,
+   1,
+   6,
+   3
+  ]
+ },
+ {
+  "name": "die_Gamblerova_good",
+  "icon": "die_f",
+  "ui_info": "ui_in_die_gamlerova_good",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   5,
+   3,
+   2,
+   3,
+   5,
+   3
+  ]
+ },
+ {
+  "name": "die_Antiocha",
+  "icon": "die_q",
+  "ui_info": "ui_in_die_antiocha",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   1,
+   6,
+   1,
+   1,
+   3
+  ]
+ },
+ {
+  "name": "dieEven",
+  "icon": "die_i",
+  "ui_info": "ui_in_dieEven",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   2,
+   8,
+   2,
+   8,
+   2,
+   8
+  ]
+ },
+ {
+  "name": "dieTeeth_c",
+  "icon": "dieTeeth_c",
+  "ui_info": "ui_in_dieTeeth_c",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieStripping",
+  "icon": "die_o",
+  "ui_info": "ui_in_dieStripping",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   4,
+   2,
+   2,
+   2,
+   3,
+   3
+  ]
+ },
+ {
+  "name": "dieOdd",
+  "icon": "die_k",
+  "ui_info": "ui_in_dieOdd",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   8,
+   2,
+   8,
+   2,
+   8,
+   2
+  ]
+ },
+ {
+  "name": "dieHolyTrinity",
+  "icon": "die_g",
+  "ui_info": "ui_in_dieHolyTrinity",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   4,
+   5,
+   7,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieTeeth_b",
+  "icon": "dieTeeth_b",
+  "ui_info": "ui_in_dieTeeth_b",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "die_Kralova",
+  "icon": "die_q",
+  "ui_info": "ui_in_die_kralova",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   4,
+   6,
+   7,
+   8,
+   4,
+   3
+  ]
+ },
+ {
+  "name": "dieAdversity",
+  "icon": "die_c",
+  "ui_info": "ui_in_dieAdversity",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   3,
+   2,
+   2,
+   2,
+   1
+  ]
+ },
+ {
+  "name": "dieNormal",
+  "icon": "die_g",
+  "ui_info": "ui_in_dieNormal",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "die_aranka ",
+  "icon": "die_f",
+  "ui_info": "ui_desc_aranka_die",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   6,
+   1,
+   6,
+   1,
+   6,
+   1
+  ]
+ },
+ {
+  "name": "die_Tengri",
+  "icon": "dieTeeth_a",
+  "ui_info": "ui_in_die_Tengri",
+  "values": [
+   6,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   2,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "die_Ci",
+  "icon": "die_r",
+  "ui_info": "ui_in_die_Ci",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   6
+  ]
+ },
+ {
+  "name": "die_Lu",
+  "icon": "die_r",
+  "ui_info": "ui_in_die_Lu",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   6
+  ]
+ },
+ {
+  "name": "zachranaPtacka_die_trojak",
+  "icon": "die_h",
+  "ui_info": "ui_desc_zachranaPtacka_trojak_die",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   2,
+   1,
+   4,
+   1,
+   2,
+   1
+  ]
+ },
+ {
+  "name": "problemovejParchant_pearlDice",
+  "icon": "problemovejParchant_pearlDice",
+  "ui_info": "ui_in_problemovejParchant_pearlDice",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   1,
+   1,
+   1,
+   3,
+   3
+  ]
+ },
+ {
+  "name": "dieKingdomCome",
+  "icon": "die_kcd",
+  "ui_info": "ui_in_dieKingdomCome",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   7,
+   2,
+   2,
+   2,
+   2,
+   4
+  ]
+ },
+ {
+  "name": "zachranaPtacka_die_mud",
+  "icon": "die_c",
+  "ui_info": "ui_desc_zachranaPtacka_mud_die",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   5,
+   1,
+   1,
+   7,
+   1
+  ]
+ },
+ {
+  "name": "die_Gamblerova_bad",
+  "icon": "die_d",
+  "ui_info": "ui_in_die_gamblerova_bad",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   2,
+   3,
+   2,
+   3,
+   7,
+   3
+  ]
+ },
+ {
+  "name": "zachranaPtacka_die_klobas",
+  "icon": "die_l",
+  "ui_info": "ui_desc_zachranaPtacka_klobas_die",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   2,
+   3,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "name": "dieDevil",
+  "icon": "die_q_devil",
+  "ui_info": "ui_in_dieDevil",
+  "values": [
+   6,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieBalatro",
+  "icon": "die_balatro",
+  "ui_info": "ui_in_dieBalatro",
+  "values": [
+   6,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieBalanced",
+  "icon": "die_p",
+  "ui_info": "ui_in_dieBalanced",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   2,
+   1,
+   1,
+   1,
+   1,
+   3
+  ]
+ },
+ {
+  "name": "dieUnlucky",
+  "icon": "die_e",
+  "ui_info": "ui_in_dieUnlucky",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   5,
+   5,
+   5,
+   5,
+   1
+  ]
+ },
+ {
+  "name": "die_e",
+  "icon": "die_r",
+  "ui_info": "ui_desc_the_die_e",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   6
+  ]
+ },
+ {
+  "name": "die_sarlatan",
+  "icon": "die_k",
+  "ui_info": "ui_in_die_sarlatan",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "die_Kolacova",
+  "icon": "die_k",
+  "ui_info": "ui_in_die_kolacova",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   6,
+   1,
+   3,
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "dieFavourable",
+  "icon": "die_j",
+  "ui_info": "ui_in_dieFavourable",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   6,
+   0,
+   1,
+   1,
+   6,
+   4
+  ]
+ },
+ {
+  "name": "dieCursed",
+  "icon": "dieCursed",
+  "ui_info": "ui_in_dieCursed",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   8,
+   8,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "zikmunduvTabor_grozavGotchaDie",
+  "icon": "die_m",
+  "ui_info": "ui_desc_zikmunduvTabor_grozavGotchaDie",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   10,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieTeeth_a",
+  "icon": "dieTeeth_a",
+  "ui_info": "ui_in_dieTeeth_a",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "prepadeni_dieBarn",
+  "icon": "die_e",
+  "ui_info": "ui_in_prepadeni_dieBarn",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   10,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "name": "dieBlue",
+  "icon": "die_r",
+  "ui_info": "ui_in_dieBlue",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   3,
+   1,
+   1,
+   1,
+   6,
+   3
+  ]
+ },
+ {
+  "name": "malir_die_r",
+  "icon": "die_l",
+  "ui_info": "ui_in_malir_die_r",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   3,
+   2,
+   2,
+   2,
+   1
+  ]
+ },
+ {
+  "name": "malir_die_g",
+  "icon": "die_c",
+  "ui_info": "ui_in_malir_die_g",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   3,
+   2,
+   2,
+   2,
+   1
+  ]
+ },
+ {
+  "name": "malir_die_b",
+  "icon": "die_r",
+  "ui_info": "ui_in_malir_die_b",
+  "values": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "weights": [
+   1,
+   3,
+   2,
+   2,
+   2,
+   1
+  ]
+ }
+]
