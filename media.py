@@ -18,17 +18,17 @@ ITALIC_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular Italic.ttf")
 REGULAR_FONT = str(ASSETS / "fonts" / "Kingdom Come Regular.ttf")
 # Text the mod page description shows as images, in the game's fonts.
 LETTERING = {
-    "title": ("Luck Laid Bare", TITLE_FONT, 110, GOLD),
-    "presets": ("Presets", TITLE_FONT, 44, GOLD),
-    "installation": ("Installation", TITLE_FONT, 44, GOLD),
-    "uninstallation": ("Uninstallation", TITLE_FONT, 44, GOLD),
-    "compatibility": ("Compatibility", TITLE_FONT, 44, GOLD),
-    "source": ("Source", TITLE_FONT, 44, GOLD),
-    "percentages_name": ("Percentages", REGULAR_FONT, 32, WHITE),
-    "bars_name": ("Bars", REGULAR_FONT, 32, WHITE),
-    "tallies_name": ("Tallies", REGULAR_FONT, 32, WHITE),
-    "sizes_name": ("Sizes", REGULAR_FONT, 32, WHITE),
-    "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 32, WHITE),
+    "title": ("Luck Laid Bare", TITLE_FONT, 88, GOLD),
+    "presets": ("Presets", TITLE_FONT, 36, GOLD),
+    "installation": ("Installation", TITLE_FONT, 36, GOLD),
+    "uninstallation": ("Uninstallation", TITLE_FONT, 36, GOLD),
+    "compatibility": ("Compatibility", TITLE_FONT, 36, GOLD),
+    "source": ("Source", TITLE_FONT, 36, GOLD),
+    "percentages_name": ("Percentages", REGULAR_FONT, 26, WHITE),
+    "bars_name": ("Bars", REGULAR_FONT, 26, WHITE),
+    "tallies_name": ("Tallies", REGULAR_FONT, 26, WHITE),
+    "sizes_name": ("Sizes", REGULAR_FONT, 26, WHITE),
+    "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 26, WHITE),
 }
 PREVIEW_DIE = "dieFavourable"
 FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 110, 20, 2
