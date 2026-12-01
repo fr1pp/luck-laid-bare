@@ -30,8 +30,10 @@ LETTERING = {
     "sizes_name": ("Sizes", REGULAR_FONT, 26, WHITE),
     "sizes_glow_name": ("Sizes Glow", REGULAR_FONT, 26, WHITE),
 }
+# Page images are drawn at twice the size they're shown, so they stay sharp on scaled and high-density screens.
+PAGE_ZOOM = 2
 PREVIEW_DIE = "dieFavourable"
-FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 160, 20, 2
+FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 148, 20, 2
 # Pip, art, pip, art, pip, art, running red to grey.
 SHOWCASE = [("dieCursed", 1), ("dieDevil", 0), ("malir_die_g", 3), ("dieBalatro", 0), ("zachranaPtacka_die_sad_sergeant", 4), ("dieSkull", 1)]
 
@@ -44,11 +46,11 @@ def background() -> Image.Image:
 
 
 def lettering(text: str, font: str, size: int, fill: tuple[int, int, int]) -> Image.Image:
-    face, pad, stroke = ImageFont.truetype(font, size), 8, 2 if size > 60 else 1
+    face, pad, stroke = ImageFont.truetype(font, size * PAGE_ZOOM), 8 * PAGE_ZOOM, (2 if size > 60 else 1) * PAGE_ZOOM
     left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=face, anchor="ls", stroke_width=stroke)
     ink = Image.new("RGBA", (right - left + 2 * pad, bottom - top + 2 * pad))
     ImageDraw.Draw(ink).text((pad - left, pad - top), text, font=face, fill=fill, anchor="ls", stroke_width=stroke, stroke_fill=BRONZE)
-    image = shadowed(ink, blur=3, opacity=0.45, drop=2)
+    image = shadowed(ink, blur=3 * PAGE_ZOOM, opacity=0.45, drop=2 * PAGE_ZOOM)
     # Trimmed to the ink sideways so headings line up with the text's left edge.
     ink_left, _, ink_right, _ = ink.getbbox()
     return image.crop((ink_left, 0, ink_right, image.height))
@@ -65,23 +67,20 @@ def shadowed(image: Image.Image, blur: float, opacity: float, drop: int = 0) -> 
 
 def page_preview(die: Die, preset: Preset, at: Layout) -> Image.Image:
     # The page's previews get a faint dark edge and halo, unseen on dark pages but enough to carry them on light ones.
-    image = strip.render(die, dataclasses.replace(preset, outline=1.0, outline_opacity=0.45), at)
-    padded = Image.new("RGBA", (image.width + 16, image.height + 16))
-    padded.alpha_composite(image, (8, 8))
-    halo = padded.getchannel("A").filter(ImageFilter.MaxFilter(3))
+    image = strip.render(die, dataclasses.replace(preset, outline=1.0, outline_opacity=0.45), at, PAGE_ZOOM)
+    pad = 8 * PAGE_ZOOM
+    padded = Image.new("RGBA", (image.width + 2 * pad, image.height + 2 * pad))
+    padded.alpha_composite(image, (pad, pad))
+    halo = padded.getchannel("A").filter(ImageFilter.MaxFilter(2 * PAGE_ZOOM + 1))
     shade = Image.new("RGBA", padded.size, SHADE + (0,))
-    shade.putalpha(halo.filter(ImageFilter.GaussianBlur(2.5)).point(lambda a: round(a * 0.55)))
+    shade.putalpha(halo.filter(ImageFilter.GaussianBlur(2.5 * PAGE_ZOOM)).point(lambda a: round(a * 0.55)))
     shade.alpha_composite(padded)
     return shade
 
 
-def enlarge(image: Image.Image, scale: float) -> Image.Image:
-    image = image.crop(image.getbbox())
-    return image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
-
-
 def main_image(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.Image:
-    faces = enlarge(strip.render_faces(slots, dataclasses.replace(p, glow=False), at), 3.0)
+    faces = strip.render_faces(slots, dataclasses.replace(p, glow=False), at, 3.0)
+    faces = faces.crop(faces.getbbox())
     image, title = background(), ImageFont.truetype(TITLE_FONT, 175)
     draw = ImageDraw.Draw(image)
     ascent = -draw.textbbox((0, 0), "Luck Laid Bare", font=title, anchor="ls")[1]
@@ -94,8 +93,7 @@ def main_image(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.Ima
 def card(die: Die, p: Preset, at: Layout) -> Image.Image:
     # The whole strip, glow margins included, so every card lays out the same.
     scale = 3.6
-    faces = strip.render(die, p, at)
-    faces = faces.resize((round(faces.width * scale), round(faces.height * scale)), Image.LANCZOS)
+    faces = strip.render(die, p, at, scale)
     margin = round(at.top * scale)
     icon = Image.open(ASSETS / "icons" / f"{die.icon}.png").resize((200, 200), Image.LANCZOS)
     image = background()
@@ -143,10 +141,10 @@ def flipbook(dice: list[Die]) -> None:
     at = strip.layout(dice, p)
     looks = {}
     for die in dice:
-        image = strip.render(die, p, at)
+        image = strip.render(die, p, at, FLIPBOOK_SCALE * PAGE_ZOOM)
         looks.setdefault(image.tobytes(), image)
     images = list(looks.values())
-    pages = [images[i].resize((round(at.width * FLIPBOOK_SCALE), round(at.height * FLIPBOOK_SCALE)), Image.LANCZOS) for i in colour_tour(images)]
+    pages = [images[i] for i in colour_tour(images)]
     frames, durations = [], []
     for page, following in zip(pages, pages[1:] + pages[:1], strict=True):
         frames.append(page)

@@ -1,45 +1,45 @@
 <p align="center">
-  <img src="media/title.png" alt="Luck Laid Bare">
+  <img src="media/title.png" width="578" alt="Luck Laid Bare">
   <br><br>
-  <img src="media/flipbook.webp" alt="Every distinct die in the game, one after another">
+  <img src="media/flipbook.webp" width="830" alt="Every distinct die in the game, one after another">
 </p>
 
 Most dice in Kingdom Come: Deliverance II are weighted, and the game never tells you how. This mod puts each die's six faces in its item description, with the chance of rolling each one, taken straight from the game's own data.
 
 Download it from [Nexus Mods](https://www.nexusmods.com/kingdomcomedeliverance2/mods/492).
 
-<img src="media/presets.png" alt="Presets">
+<img src="media/presets.png" width="113" alt="Presets">
 
-<img src="media/percentages_name.png" alt="Percentages"><br>
+<img src="media/percentages_name.png" width="138" alt="Percentages"><br>
 Each face's chance to the nearest percent. The likeliest faces glow, and faces that can't land are greyed out.<br>
-<img src="media/percentages.png" alt="The Favourable die in the Percentages preset">
+<img src="media/percentages.png" width="501" alt="The Favourable die in the Percentages preset">
 
-<img src="media/bars_name.png" alt="Bars"><br>
+<img src="media/bars_name.png" width="50" alt="Bars"><br>
 Each face's chance as a bar; the tick marks a fair die's 17%.<br>
-<img src="media/bars.png" alt="The Favourable die in the Bars preset">
+<img src="media/bars.png" width="477" alt="The Favourable die in the Bars preset">
 
-<img src="media/tallies_name.png" alt="Tallies"><br>
+<img src="media/tallies_name.png" width="74" alt="Tallies"><br>
 Chalk tally marks, one stroke for about every 6%.<br>
-<img src="media/tallies.png" alt="The Favourable die in the Tallies preset">
+<img src="media/tallies.png" width="477" alt="The Favourable die in the Tallies preset">
 
-<img src="media/sizes_name.png" alt="Sizes"><br>
+<img src="media/sizes_name.png" width="57" alt="Sizes"><br>
 No numbers. Less likely faces are drawn smaller.<br>
-<img src="media/sizes.png" alt="The Favourable die in the Sizes preset">
+<img src="media/sizes.png" width="477" alt="The Favourable die in the Sizes preset">
 
-<img src="media/sizes_glow_name.png" alt="Sizes Glow"><br>
+<img src="media/sizes_glow_name.png" width="123" alt="Sizes Glow"><br>
 Sizes, with the likeliest faces glowing.<br>
-<img src="media/sizes_glow.png" alt="The Favourable die in the Sizes Glow preset">
+<img src="media/sizes_glow.png" width="477" alt="The Favourable die in the Sizes Glow preset">
 
-<img src="media/installation.png" alt="Installation"><br>
+<img src="media/installation.png" width="178" alt="Installation"><br>
 Install one preset with Vortex, or extract it into `KingdomComeDeliverance2\Mods\` (create the Mods folder if it doesn't exist). Only one preset can be installed at a time.
 
-<img src="media/uninstallation.png" alt="Uninstallation"><br>
+<img src="media/uninstallation.png" width="222" alt="Uninstallation"><br>
 Delete the `LuckLaidBare_` folder from `KingdomComeDeliverance2\Mods\`.
 
-<img src="media/compatibility.png" alt="Compatibility"><br>
+<img src="media/compatibility.png" width="213" alt="Compatibility"><br>
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
-<img src="media/source.png" alt="Source"><br>
+<img src="media/source.png" width="110" alt="Source"><br>
 Everything is built from the game files with [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
 
 | Recipe | Does |

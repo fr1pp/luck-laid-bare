@@ -218,13 +218,13 @@ def layout(dice: list[Die], p: Preset) -> Layout:
     return Layout(glow + 6 * (FACE + gap), height, glow, glow, FACE + gap, hang)
 
 
-def coverage(contours: list[Contour], dx: float, dy: float, size: tuple[int, int], grow: float = 0) -> np.ndarray:
-    big = (size[0] * LABEL_SAMPLES, size[1] * LABEL_SAMPLES)
-    winding, r = np.zeros(big[::-1], np.int8), grow * LABEL_SAMPLES
+def coverage(contours: list[Contour], dx: float, dy: float, size: tuple[int, int], grow: float = 0, zoom: float = 1) -> np.ndarray:
+    big, k = (size[0] * LABEL_SAMPLES, size[1] * LABEL_SAMPLES), zoom * LABEL_SAMPLES
+    winding, r = np.zeros(big[::-1], np.int8), grow * k
     stroked = Image.new("1", big)
     draw = ImageDraw.Draw(stroked)
     for contour in contours:
-        points = [((x + dx) * LABEL_SAMPLES - 0.5, (y + dy) * LABEL_SAMPLES - 0.5) for x, y in contour]
+        points = [((x + dx) * k - 0.5, (y + dy) * k - 0.5) for x, y in contour]
         area = sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1], strict=True))
         filled = Image.new("1", big)
         ImageDraw.Draw(filled).polygon(points, fill=1)
@@ -237,16 +237,26 @@ def coverage(contours: list[Contour], dx: float, dy: float, size: tuple[int, int
     return mask.reshape(size[1], LABEL_SAMPLES, size[0], LABEL_SAMPLES).mean(axis=(1, 3))
 
 
-def face_layer(face: faces.Face, p: Preset, at: Layout, i: int, scale: float, glowing: bool) -> np.ndarray:
-    n = EDGE_SAMPLES
-    rows, columns = (np.mgrid[0 : at.height * n, 0 : at.pitch * n] + 0.5) / n
-    x0 = at.left + i * at.pitch - (at.pitch - FACE) // 2
-    x = (columns + x0 - (at.left + i * at.pitch) - FACE / 2) / scale + FACE / 2
-    y = (rows - at.top - FACE / 2) / scale + FACE / 2
+def face_layer(face: faces.Face, p: Preset, at: Layout, i: int, scale: float, glowing: bool, zoom: float = 1) -> np.ndarray:
+    n, height, columns_out = EDGE_SAMPLES, round(at.height * zoom), round(at.width * zoom)
+    start, span = math.floor((at.left + i * at.pitch - (at.pitch - FACE) // 2) * zoom), math.ceil(at.pitch * zoom)
+    rows, columns = (np.mgrid[0 : height * n, 0 : span * n] + 0.5) / n
+    x = ((columns + start) / zoom - (at.left + i * at.pitch) - FACE / 2) / scale + FACE / 2
+    y = (rows / zoom - at.top - FACE / 2) / scale + FACE / 2
     corner = face.look.corner
 
     def sample(values: np.ndarray) -> np.ndarray:
-        return values[np.clip(2 * y, 0, 127).astype(int), np.clip(2 * x, 0, 127).astype(int)]
+        if zoom == 1:
+            return values[np.clip(2 * y, 0, 127).astype(int), np.clip(2 * x, 0, 127).astype(int)]
+        # Drawn larger than the game draws it, the art is interpolated rather than stepped.
+        u, v = np.clip(2 * x - 0.5, 0, 127), np.clip(2 * y - 0.5, 0, 127)
+        u0, v0 = np.minimum(u.astype(int), 126), np.minimum(v.astype(int), 126)
+        fu, fv = u - u0, v - v0
+        if values.ndim == 3:
+            fu, fv = fu[..., None], fv[..., None]
+        top = values[v0, u0] * (1 - fu) + values[v0, u0 + 1] * fu
+        bottom = values[v0 + 1, u0] * (1 - fu) + values[v0 + 1, u0 + 1] * fu
+        return top * (1 - fv) + bottom * fv
 
     depth = faces.inside(x, y, corner)
     worn = depth + face.look.wear * sample(face.edge_noise)
@@ -268,10 +278,10 @@ def face_layer(face: faces.Face, p: Preset, at: Layout, i: int, scale: float, gl
         tint = p.rim_tint * (1 - np.clip((np.maximum(0, worn) - p.tint_width) / p.tint_fade, 0, 1))
         colour = faces.blend(colour, np.array(BLUE) / 255, tint)
     samples = np.dstack((colour * cover[..., None], cover + (1 - cover) * shadow))
-    cell = samples.reshape(at.height, n, at.pitch, n, 4).mean(axis=(1, 3))
-    out = np.zeros((at.height, at.width + 2 * at.pitch, 4))
-    out[:, x0 + at.pitch : x0 + 2 * at.pitch] = cell
-    return out[:, at.pitch : -at.pitch]
+    cell = samples.reshape(height, n, span, n, 4).mean(axis=(1, 3))
+    out = np.zeros((height, columns_out + 2 * span, 4))
+    out[:, start + span : start + 2 * span] = cell
+    return out[:, span:-span]
 
 
 def grey_out(layer: np.ndarray, p: Preset) -> np.ndarray:
@@ -288,52 +298,54 @@ def solid(colour: tuple[float, float, float], alpha: np.ndarray) -> np.ndarray:
     return np.dstack([alpha * c / 255 for c in colour] + [alpha])
 
 
-def glow(layers: list[np.ndarray], p: Preset) -> np.ndarray:
+def glow(layers: list[np.ndarray], p: Preset, zoom: float = 1) -> np.ndarray:
     alpha = np.zeros(layers[0].shape[:2])
     for layer in layers:
         alpha = alpha + layer[..., 3] * (1 - alpha)
-    room = math.ceil(3 * p.glow_radius)
-    soft = faces.image(np.pad(alpha, room) * 255).filter(ImageFilter.GaussianBlur(p.glow_radius))
+    radius = p.glow_radius * zoom
+    room = math.ceil(3 * radius)
+    soft = faces.image(np.pad(alpha, room) * 255).filter(ImageFilter.GaussianBlur(radius))
     return solid(BLUE, np.asarray(soft, float)[room:-room, room:-room] / 255)
 
 
-def render(die: Die, p: Preset, at: Layout) -> Image.Image:
-    return render_faces([(die, i) for i in range(6)], p, at)
+def render(die: Die, p: Preset, at: Layout, zoom: float = 1) -> Image.Image:
+    return render_faces([(die, i) for i in range(6)], p, at, zoom)
 
 
-def render_faces(slots: list[tuple[Die, int]], p: Preset, at: Layout) -> Image.Image:
-    size = (at.width, at.height)
+# zoom draws the same strip at a higher resolution: the layout stays in the game's pixels, only the output grows.
+def render_faces(slots: list[tuple[Die, int]], p: Preset, at: Layout, zoom: float = 1) -> Image.Image:
+    size = (round(at.width * zoom), round(at.height * zoom))
     knockout = p.knockout * at.width / SCREEN_WIDTH
     layers, labels, likeliest = [], [], []
     for slot, (die, i) in enumerate(slots):
         most, odds = max(die.odds), die.odds[i]
         likeliest.append(p.glow and odds == most and most > 100 / 6)
-        layer = face_layer(faces.face(die.icon, die.values[i]), p, at, slot, 1 - p.shrink * (most - odds) / most, likeliest[-1])
+        layer = face_layer(faces.face(die.icon, die.values[i]), p, at, slot, 1 - p.shrink * (most - odds) / most, likeliest[-1], zoom)
         layers.append(grey_out(layer, p) if p.grey_zero and odds == 0 else layer)
         dx = at.left + slot * at.pitch
         parts = label(die, i, p, at.hang)
         cut = np.zeros(size[::-1])
         for _, _, contours in parts:
-            cut = np.maximum(cut, coverage(contours, dx, at.top, size, knockout))
-        inks = [solid(c, a * coverage(contours, dx, at.top, size)) for c, a, contours in parts]
+            cut = np.maximum(cut, coverage(contours, dx, at.top, size, knockout, zoom))
+        inks = [solid(c, a * coverage(contours, dx, at.top, size, zoom=zoom)) for c, a, contours in parts]
         if p.outline and parts:
             # A ring outside the light parts, and a faint ink behind translucent ones so a white bar fill still shows on white.
             shape, grown, backing = (np.zeros(size[::-1]) for _ in range(3))
             for colour, opacity, contours in parts:
                 if sum(colour) < 3 * 128:
                     continue
-                inside = coverage(contours, dx, at.top, size)
+                inside = coverage(contours, dx, at.top, size, zoom=zoom)
                 shape = np.maximum(shape, inside)
-                grown = np.maximum(grown, coverage(contours, dx, at.top, size, p.outline))
+                grown = np.maximum(grown, coverage(contours, dx, at.top, size, p.outline, zoom))
                 if opacity < 1:
                     backing = np.maximum(backing, inside)
             edge = np.clip(grown - shape, 0, 1) + backing * p.track_backing
             inks.insert(0, solid(INK, p.outline_opacity * np.clip(edge, 0, 1)))
         labels.append((cut, inks))
 
-    strip = np.zeros((at.height, at.width, 4))
+    strip = np.zeros((size[1], size[0], 4))
     if any(likeliest):
-        strip = glow([layer for layer, lit in zip(layers, likeliest, strict=True) if lit], p)
+        strip = glow([layer for layer, lit in zip(layers, likeliest, strict=True) if lit], p, zoom)
         for cut, _ in labels:
             strip = strip * (1 - cut)[..., None]
     for layer, (cut, _) in zip(layers, labels, strict=True):
