@@ -42,10 +42,13 @@ FLIPBOOK_SCALE, FLIPBOOK_HOLD, FLIPBOOK_FADE, FLIPBOOK_FADE_FRAMES = 1.8, 148, 2
 SHOWCASE = [("dieCursed", 1), ("dieDevil", 0), ("malir_die_g", 3), ("dieBalatro", 0), ("zachranaPtacka_die_sad_sergeant", 4), ("dieSkull", 1)]
 
 
-def background() -> Image.Image:
-    y, x = np.mgrid[0:H, 0:W]
-    t = np.clip(np.hypot((x - W / 2) / (W / 2), (y - H * 0.55) / (H / 2)) / 1.2, 0, 1)[..., None]
+def background(width: int = W, height: int = H, dither: bool = False) -> Image.Image:
+    y, x = np.mgrid[0:height, 0:width]
+    t = np.clip(np.hypot((x - width / 2) / (width / 2), (y - height * 0.55) / (height / 2)) / 1.2, 0, 1)[..., None]
     rgb = np.array([6, 15, 27]) * (1 - t) + np.array([0, 1, 4]) * t
+    if dither:
+        # Noise under a level's step, so the dark gradient doesn't band.
+        rgb = rgb + np.random.default_rng(0).random(rgb.shape)
     return Image.fromarray(rgb.astype(np.uint8)).convert("RGBA")
 
 
@@ -176,6 +179,7 @@ def main() -> None:
     for name, spec in LETTERING.items():
         lettering(*spec).save(MEDIA / f"{name}.png")
     show_at_size([build.ROOT / "README.md", build.ROOT / "description.bbcode"])
+    background(1300, 372, dither=True).convert("RGB").save(build.DIST / "banner.png")
     p = presets["percentages"]
     at = strip.layout(dice, p)
     main_image([(by_name[name], i) for name, i in SHOWCASE], p, at).convert("RGB").save(GALLERY / "00_main.png")
