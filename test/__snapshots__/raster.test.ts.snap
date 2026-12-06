@@ -1,0 +1,14 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the kernels give the output the dice were tuned with 1`] = `
+{
+  "bicubic": "abd854cdb09b70a9",
+  "blur": "3691c619ed932d05",
+  "box": "98784a5fef14ed06",
+  "dilate": "e4d003883c93e1e4",
+  "erode": "30a1922a0c1ff24f",
+  "fineBlur": "5f5afe74705b2206",
+  "lanczos": "f9af36c619d88c05",
+  "median": "872108df2d0d2446",
+}
+`;
