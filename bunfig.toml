@@ -1,0 +1,4 @@
+[fmt]
+printWidth = 140
+# Extraction writes assets/ byte for byte, and media.ts writes the image widths into the documents.
+ignorePatterns = ["assets/", "README.md", "description.bbcode"]
