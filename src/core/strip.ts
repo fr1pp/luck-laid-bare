@@ -428,10 +428,16 @@ function faceLayer(face: Face, p: Preset, at: Layout, slot: number, scale: numbe
   const last = SIZE - 1;
   const share = 1 / (n * n);
   const colour = [0, 0, 0];
+  // Further than this outside the edge, neither the worn edge nor its shadow reaches.
+  let roughest = 0;
+  for (let i = 0; i < edgeNoise.length; i++) roughest = Math.max(roughest, Math.abs(edgeNoise[i]));
+  const margin = wear * roughest + Math.max(p.shadowReach, p.feather / 2);
   for (let sy = 0; sy < height * n; sy++) {
     const y = ((sy + 0.5) / n / zoom - at.top - FACE / 2) / scale + FACE / 2;
+    if (y < EDGE[1] - margin || y > EDGE[3] + margin) continue;
     for (let sx = 0; sx < span * n; sx++) {
       const x = (((sx + 0.5) / n + start) / zoom - centre) / scale + FACE / 2;
+      if (x < EDGE[0] - margin || x > EDGE[2] + margin) continue;
       const depth = inside(x, y, corner);
       // Drawn larger than the game draws it, the art is interpolated rather than stepped.
       let u0 = Math.trunc(Math.min(Math.max(2 * x, 0), last));
@@ -465,7 +471,7 @@ function faceLayer(face: Face, p: Preset, at: Layout, slot: number, scale: numbe
       if (depth > 0 && depth < bevelWidth) {
         const gx = inside(x + 0.5, y, corner) - inside(x - 0.5, y, corner);
         const gy = inside(x, y + 0.5, corner) - inside(x, y - 0.5, corner);
-        const steep = Math.max(Math.hypot(gx, gy), 1e-9);
+        const steep = Math.max(Math.sqrt(gx * gx + gy * gy), 1e-9);
         const tilt = Math.sqrt(Math.max(0, 1 - (depth / bevelWidth) ** 2));
         const shade = Math.max(0, (-(gx * lx + gy * ly) / steep) * tilt + Math.sqrt(1 - tilt ** 2) * lz) / lz;
         bevel = 1 + (shade - 1) * (shade > 1 ? p.bevelHighlight : p.bevelShade);

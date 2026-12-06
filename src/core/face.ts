@@ -139,13 +139,15 @@ function rgbOf(lab: Lab): Rgb {
 function noise(rng: Random, grid: number): Plane {
   const small = bitmap(grid, grid);
   for (let i = 0; i < small.data.length; i++) small.data[i] = rng.below(256);
-  const out = Float64Array.from(resize(small, SIZE, SIZE, "bicubic").data);
+  const bytes = resize(small, SIZE, SIZE, "bicubic").data;
+  const out = new Float64Array(PIXELS);
   let mean = 0;
-  for (const v of out) mean += v / PIXELS;
+  for (let p = 0; p < PIXELS; p++) mean += bytes[p] / PIXELS;
   let variance = 0;
-  for (const v of out) variance += (v - mean) ** 2 / PIXELS;
+  for (let p = 0; p < PIXELS; p++) variance += (bytes[p] - mean) ** 2 / PIXELS;
   const deviation = Math.sqrt(variance);
-  return out.map((v) => (v - mean) / deviation);
+  for (let p = 0; p < PIXELS; p++) out[p] = (bytes[p] - mean) / deviation;
+  return out;
 }
 
 function glowAt(row: number, column: number, centre: number, spread: number): number {
@@ -163,7 +165,9 @@ export function inside(x: number, y: number, corner: number): number {
   const [x0, y0, x1, y1] = EDGE;
   const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - corner);
   const qy = Math.abs(y - (y0 + y1) / 2) - ((y1 - y0) / 2 - corner);
-  return corner - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
+  const outX = Math.max(qx, 0);
+  const outY = Math.max(qy, 0);
+  return corner - Math.sqrt(outX * outX + outY * outY) - Math.min(Math.max(qx, qy), 0);
 }
 
 /** Measures a die's body and pip colours from its icon (RGBA). */
@@ -415,16 +419,31 @@ function pipMask(value: number, look: Look, size: number, seed: number | null, r
   return resize(big, SIZE, SIZE, "box");
 }
 
+// The pixels a mask touches, in OKLab, and which pixels they are.
+function touched(rgb: Colours, mask: Plane): { pixels: number[]; lab: Float64Array } {
+  const pixels: number[] = [];
+  for (let p = 0; p < PIXELS; p++) if (mask[p] > 0) pixels.push(p);
+  const picked = new Float64Array(pixels.length * 3);
+  pixels.forEach((p, j) => {
+    for (let k = 0; k < 3; k++) picked[j * 3 + k] = rgb[p * 3 + k];
+  });
+  return { pixels, lab: toLab(picked) };
+}
+
 function roughen(rgb: Colours, mask: Plane, seed: number, amount: number, speck = 0): Colours {
   const rng = new Random(seed);
-  const lab = toLab(rgb);
   const grain = noise(rng, 24);
   const specks = speck ? noise(rng, 64) : null;
-  for (let p = 0; p < PIXELS; p++) {
-    lab[p * 3] = clip(lab[p * 3] + grain[p] * amount + (specks && specks[p] > 2.1 ? speck : 0), 0, 1);
-  }
+  const { pixels, lab } = touched(rgb, mask);
+  pixels.forEach((p, j) => {
+    lab[j * 3] = clip(lab[j * 3] + grain[p] * amount + (specks && specks[p] > 2.1 ? speck : 0), 0, 1);
+  });
   const rough = toRgb(lab);
-  return rgb.map((v, i) => (mask[Math.trunc(i / 3)] > 0 ? rough[i] : v));
+  const out = rgb.slice();
+  pixels.forEach((p, j) => {
+    for (let k = 0; k < 3; k++) out[p * 3 + k] = rough[j * 3 + k];
+  });
+  return out;
 }
 
 // Shades a mask's shape as a hollow lit from the top left, `floor` being the lightness of its bottom.
@@ -455,16 +474,14 @@ function relief(rgb: Colours, mask: Bitmap, depth = 2, strength = 0.65): Colours
   const big = resize(mask, SIZE * SUPERSAMPLE, SIZE * SUPERSAMPLE, "bicubic");
   const step = depth * SUPERSAMPLE;
   const [shadow, lit] = [1, -1].map((k) => unit(resize(subtract(big, offset(big, k * step, k * step)), SIZE, SIZE, "box")));
-  const out = blend(
-    rgb,
-    rgb.map((v) => Math.min(255, v * (1 + strength))),
-    lit,
-  );
-  return blend(
-    out,
-    out.map((v) => v * (1 - strength)),
-    shadow,
-  );
+  const out = new Float64Array(rgb.length);
+  for (let p = 0; p < PIXELS; p++) {
+    for (let i = p * 3; i < p * 3 + 3; i++) {
+      const raised = rgb[i] * (1 - lit[p]) + Math.min(255, rgb[i] * (1 + strength)) * lit[p];
+      out[i] = raised * (1 - shadow[p]) + raised * (1 - strength) * shadow[p];
+    }
+  }
+  return out;
 }
 
 function wearPaint(rgb: Colours, look: Look, seed: number): Colours {
@@ -625,9 +642,13 @@ function engravePips(rgb: Colours, layer: Bitmap, look: Look, body: Lab, pip: La
   }
   const stamped = look.finish === "metal" || value === DEVIL;
   if (stamped) {
-    const dark = toLab(rgb);
-    for (let i = 0; i < dark.length; i += 3) dark[i] *= look.engrave;
-    rgb = blend(rgb, toRgb(dark), cover);
+    const { pixels, lab } = touched(rgb, cover);
+    for (let i = 0; i < lab.length; i += 3) lab[i] *= look.engrave;
+    const dark = toRgb(lab);
+    rgb = rgb.slice();
+    pixels.forEach((p, j) => {
+      for (let k = 0; k < 3; k++) rgb[p * 3 + k] = rgb[p * 3 + k] * (1 - cover[p]) + dark[j * 3 + k] * cover[p];
+    });
   }
   rgb = roughen(rgb, cover, seed, 0.025);
   if (stamped) return relief(rgb, layer);

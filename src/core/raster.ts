@@ -36,8 +36,11 @@ export function unit(image: Bitmap): Float64Array {
 }
 
 export function map(image: Bitmap, f: (v: number) => number): Bitmap {
-  const table = Uint8Array.from({ length: 256 }, (_, v) => f(v));
-  return { ...image, data: image.data.map((v) => table[v]) };
+  const table = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) table[v] = f(v);
+  const out = bitmap(image.width, image.height, image.channels);
+  for (let i = 0; i < out.data.length; i++) out.data[i] = table[image.data[i]];
+  return out;
 }
 
 export function zip(a: Bitmap, b: Bitmap, f: (a: number, b: number) => number): Bitmap {
@@ -189,12 +192,14 @@ function across(image: Bitmap, width: number, filter: Filter): Bitmap {
   if (width === image.width) return image;
   const { first, count, weights, most } = taps(image.width, width, filter);
   const out = new Uint8Array(width * height * c);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+  for (let x = 0; x < width; x++) {
+    const n = count[x];
+    const w = x * most;
+    for (let y = 0; y < height; y++) {
       for (let k = 0; k < c; k++) {
         let sum = PRECISION / 2;
-        const from = (y * image.width + first[x]) * c + k;
-        for (let i = 0; i < count[x]; i++) sum += data[from + i * c] * weights[x * most + i];
+        let from = (y * image.width + first[x]) * c + k;
+        for (let i = 0; i < n; i++, from += c) sum += data[from] * weights[w + i];
         out[(y * width + x) * c + k] = settle(sum);
       }
     }
@@ -208,12 +213,15 @@ function down(image: Bitmap, height: number, filter: Filter): Bitmap {
   const { first, count, weights, most } = taps(image.height, height, filter);
   const row = width * c;
   const out = new Uint8Array(row * height);
+  const sums = new Float64Array(row);
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < row; x++) {
-      let sum = PRECISION / 2;
-      for (let i = 0; i < count[y]; i++) sum += data[(first[y] + i) * row + x] * weights[y * most + i];
-      out[y * row + x] = settle(sum);
+    sums.fill(PRECISION / 2);
+    for (let i = 0; i < count[y]; i++) {
+      const weight = weights[y * most + i];
+      const from = (first[y] + i) * row;
+      for (let x = 0; x < row; x++) sums[x] += data[from + x] * weight;
     }
+    for (let x = 0; x < row; x++) out[y * row + x] = settle(sums[x]);
   }
   return bitmap(width, height, c, out);
 }
@@ -247,19 +255,20 @@ export function resizeRgba(image: Bitmap, width: number, height: number, filter:
   return out;
 }
 
-function boxLine(src: Uint8Array, dst: Uint8Array, start: number, step: number, n: number, radius: number, line: Float64Array): void {
+// One box blur of a line of `n` pixels, in place. `line` is scratch with room for the line and `radius` + 1 pixels either side.
+function boxLine(data: Uint8Array, start: number, step: number, n: number, radius: number, line: Float64Array): void {
   const whole = Math.trunc(radius);
   const inner = Math.trunc(Math.fround(16777216 / Math.fround(radius * 2 + 1)));
   const outer = Math.trunc((16777216 - (whole * 2 + 1) * inner) / 2);
-  for (let i = 0; i < n; i++) line[i] = src[start + i * step];
-  const last = n - 1;
-  const at = (i: number) => line[i < 0 ? 0 : i > last ? last : i];
+  const pad = whole + 1;
+  for (let i = 0; i < n; i++) line[pad + i] = data[start + i * step];
+  line.fill(line[pad], 0, pad);
+  line.fill(line[pad + n - 1], pad + n, pad + n + pad);
   let sum = 0;
-  for (let i = -whole; i <= whole; i++) sum += at(i);
+  for (let i = 1; i < 2 * pad; i++) sum += line[i];
   for (let i = 0; i < n; i++) {
-    const far = at(i - whole - 1) + at(i + whole + 1);
-    dst[start + i * step] = Math.floor((sum * inner + far * outer + 8388608) / 16777216);
-    sum += at(i + whole + 1) - at(i - whole);
+    data[start + i * step] = Math.floor((sum * inner + (line[i] + line[i + 2 * pad]) * outer + 8388608) / 16777216);
+    sum += line[i + 2 * pad] - line[i + 1];
   }
 }
 
@@ -278,12 +287,12 @@ export function blur(image: Bitmap, radius: number): Bitmap {
   const { width, height, channels: c } = image;
   const data = image.data.slice();
   const box = boxRadius(radius);
-  const line = new Float64Array(Math.max(width, height));
+  const line = new Float64Array(Math.max(width, height) + 2 * (Math.trunc(box) + 1));
   for (let pass = 0; pass < 3; pass++) {
-    for (let y = 0; y < height; y++) for (let k = 0; k < c; k++) boxLine(data, data, y * width * c + k, c, width, box, line);
+    for (let y = 0; y < height; y++) for (let k = 0; k < c; k++) boxLine(data, y * width * c + k, c, width, box, line);
   }
   for (let pass = 0; pass < 3; pass++) {
-    for (let x = 0; x < width * c; x++) boxLine(data, data, x, width * c, height, box, line);
+    for (let x = 0; x < width * c; x++) boxLine(data, x, width * c, height, box, line);
   }
   return bitmap(width, height, c, data);
 }
