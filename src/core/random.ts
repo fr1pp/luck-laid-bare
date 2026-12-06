@@ -1,8 +1,8 @@
 const N = 624;
 const M = 397;
 
-// The Mersenne Twister (MT19937), drawing as CPython's random module does, so the dice keep the
-// wear, jitter and material crops their seeds have always given them.
+// The Mersenne Twister (MT19937), drawing as CPython's random module does: each die's seed stands
+// for the wear, jitter and material crops that generator gives it.
 export class Random {
   private readonly state = new Uint32Array(N);
   private index = N;
