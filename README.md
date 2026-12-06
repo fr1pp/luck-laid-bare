@@ -18,7 +18,7 @@ Each face's chance to the nearest percent. The likeliest faces glow, and faces t
 Each face's chance as a bar; the tick marks a fair die's 17%.<br>
 <img src="media/bars.png" width="477" alt="The Favourable die in the Bars preset">
 
-<img src="media/tallies_name.png" width="74" alt="Tallies"><br>
+<img src="media/tallies_name.png" width="75" alt="Tallies"><br>
 Chalk tally marks, one stroke for about every 6%.<br>
 <img src="media/tallies.png" width="477" alt="The Favourable die in the Tallies preset">
 
@@ -40,14 +40,17 @@ Delete the `luck_laid_bare` folder from `KingdomComeDeliverance2\Mods\`.
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
 <img src="media/source.png" width="109" alt="Source"><br>
-Everything is built from the game files with [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/):
+Everything is built from the game files with [Bun](https://bun.com) and [just](https://just.systems/). Run `bun install` once for Bun's type declarations; nothing else is installed.
 
 | Recipe | Does |
 | --- | --- |
 | `just extract` | Reads the dice, icons, textures and fonts from the installed game (`KCD2` in `.env`) into `assets/` |
 | `just build` | Renders every preset and packs one mod per preset into `dist/` |
 | `just media` | Renders the images on this page and the Nexus gallery |
-| `just check` | Lints with ruff |
+| `just web` | Bundles the renderer for browsers into `dist/web/`, with what each die is drawn from |
+| `just check` | Type-checks, lints and runs the tests |
+
+The renderer in `src/core/` is plain TypeScript over typed arrays. It reads no files and uses nothing of Bun's, so it draws the same dice in a browser.
 
 Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
 

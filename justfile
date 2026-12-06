@@ -7,16 +7,27 @@ default:
 
 # Build every preset's mod zip and preview
 build:
-    uv run -q build.py
+    bun src/build.ts
 
 # Render the mod page images: file previews into media/, gallery into dist/gallery/
 media:
-    uv run -q media.py
+    bun src/media.ts
 
 # Regenerate assets/ from the installed game ($KCD2)
 extract:
-    uv run -q extract.py
+    bun src/extract.ts
 
-# Lint
+# Bundle the renderer for browsers into dist/web/, with what each die is drawn from
+web:
+    bun src/export.ts
+
+# Type-check, lint, check formatting and run the tests
 check:
-    uvx ruff check .
+    bun check
+    bun lint
+    bun fmt --check
+    bun test
+
+# Accept the current renders as the reference the tests compare against
+golden:
+    UPDATE_GOLDEN=1 bun test
