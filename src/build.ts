@@ -32,19 +32,20 @@ function localizationXml(rows: string[][]): string {
   return rows.length ? `<Table>${rows.map((cells) => `<Row>${cells.map(cell).join("")}</Row>`).join("")}</Table>` : "<Table />";
 }
 
-async function buildMod(
-  name: string,
+/** One preset's mod as a zip: the manifest, a pak of every die's strip, and a pak of descriptions per language. */
+export function modZip(
   dice: Die[],
   at: Layout,
   images: Bitmap[],
   languages: Record<string, Record<string, string>>,
-): Promise<void> {
+  manifest: Uint8Array,
+): Uint8Array {
   const textures: Record<string, Uint8Array> = {};
   dice.forEach((die, i) => {
     textures[`${TEXTURES}/${die.ui_info}.dds`] = encodeDds(images[i]);
   });
   const files: Record<string, Uint8Array> = {
-    "mod.manifest": await Bun.file(join(ROOT, "mod.manifest")).bytes(),
+    "mod.manifest": manifest,
     "Data/lucklaidbare_textures.pak": zip(textures),
   };
   for (const [pak, texts] of Object.entries(languages)) {
@@ -53,9 +54,7 @@ async function buildMod(
       .map((die) => [die.ui_info, texts[die.ui_info], description(die, at, texts[die.ui_info])]);
     files[`Localization/${pak}`] = zip({ "luck_laid_bare.xml": localizationXml(rows) });
   }
-  const out = `${MOD_ID}_${name}.zip`;
-  await Bun.write(join(DIST, out), zip(Object.fromEntries(Object.entries(files).map(([path, data]) => [`${FOLDER}/${path}`, data]))));
-  console.log(`${out}: ${dice.length} dice, ${Object.keys(languages).length} languages, ${at.width}x${at.height} textures`);
+  return zip(Object.fromEntries(Object.entries(files).map(([path, data]) => [`${FOLDER}/${path}`, data])));
 }
 
 async function savePreview(name: string, images: Bitmap[], at: Layout): Promise<void> {
@@ -67,6 +66,7 @@ async function savePreview(name: string, images: Bitmap[], at: Layout): Promise<
 async function main(): Promise<void> {
   const [dice, presets, glyphs] = await Promise.all([readDice(), readPresets(), readLabelGlyphs()]);
   const languages = await Bun.file(join(ASSETS, "descriptions.json")).json();
+  const manifest = await Bun.file(join(ROOT, "mod.manifest")).bytes();
   const art = new Art();
   await mkdir(DIST, { recursive: true });
   await mkdir(PREVIEWS, { recursive: true });
@@ -74,7 +74,9 @@ async function main(): Promise<void> {
     const at = layout(dice, preset, glyphs);
     const images: Bitmap[] = [];
     for (const die of dice) images.push(await renderDie(art, die, preset, at, glyphs));
-    await buildMod(name, dice, at, images, languages);
+    const out = `${MOD_ID}_${name}.zip`;
+    await Bun.write(join(DIST, out), modZip(dice, at, images, languages, manifest));
+    console.log(`${out}: ${dice.length} dice, ${Object.keys(languages).length} languages, ${at.width}x${at.height} textures`);
     await savePreview(name, images, at);
   }
 }
