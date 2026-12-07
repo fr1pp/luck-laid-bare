@@ -2,6 +2,12 @@
   "name": "luck-laid-bare",
   "private": true,
   "type": "module",
+  "scripts": {
+    "extract": "bun src/extract.ts",
+    "build": "bun src/build.ts",
+    "media": "bun src/media.ts",
+    "verify": "bun check && bun lint && bun fmt --check && bun test"
+  },
   "devDependencies": {
     "@types/bun": "^1.4.5"
   }
