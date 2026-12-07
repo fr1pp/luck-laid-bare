@@ -47,7 +47,7 @@ function grounded(image: Pixels, colour: readonly [number, number, number]): Pla
 /**
  * What a face of a look is drawn from, out of stored pixels: a square of the die's material, and
  * for a face that shows artwork, the artwork's image. A carving's image holds distances from its
- * lines' edges, an inked face's how inked each point is, and a picture's is the picture itself.
+ * lines' edges, and a picture's is the picture itself.
  */
 export function faceInputs(look: Look, value: number, swatch: Pixels, artwork?: Pixels): FaceInputs {
   if (swatch.width !== swatch.height || swatch.channels < 3) throw new Error("a material swatch is a square of colour");
@@ -57,6 +57,5 @@ export function faceInputs(look: Look, value: number, swatch: Pixels, artwork?: 
   if (!art) return inputs;
   if (!artwork) throw new Error(`face ${value} shows the ${art.image} and was given no image of it`);
   if (art.as === "carving") return { ...inputs, art: plane(artwork, 1, (byte) => ((byte - 128) * CARVING_REACH) / 127) };
-  if (art.as === "ink") return { ...inputs, art: plane(artwork, 1, (byte) => byte / 255) };
   return { ...inputs, art: grounded(artwork, look.surface.colour) };
 }

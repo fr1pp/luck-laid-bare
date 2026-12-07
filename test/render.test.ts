@@ -48,12 +48,11 @@ test("a face that shows artwork can't be prepared without its image", () => {
   expect(faceInputs(LOOKS.dieSkull, 0, swatch).art).toBeUndefined();
 });
 
-test("a carving's image is read as distances, ink as a share, and a picture takes the die's colour for its ground", () => {
+test("a carving's image is read as distances, and a picture takes the die's colour for its ground", () => {
   const swatch = square(8, 3, [200, 200, 200]);
   const carved = faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [255])).art;
   expect(carved?.data[0]).toBeCloseTo(CARVING_REACH);
   expect(faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [128])).art?.data[0]).toBeCloseTo(0);
-  expect(faceInputs(LOOKS.dieSkull, 1, swatch, square(4, 1, [255])).art?.data[0]).toBeCloseTo(1);
   // A picture of nothing but ground comes out the die's own colour, whatever colour it was.
   const flat = faceInputs(LOOKS.die_balatro, 6, swatch, square(10, 3, [10, 200, 10])).art;
   expect(flat?.channels).toBe(3);

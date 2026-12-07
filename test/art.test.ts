@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ART, carving, inked } from "../src/art.ts";
+import { ART, carving, inked, marks, symbol } from "../src/art.ts";
 import { bitmap } from "../src/image.ts";
 import { CARVING_REACH } from "../src/render/inputs.ts";
 
@@ -16,9 +16,9 @@ test("clear pixels of a texture's side are not ink, and dark ones are", () => {
 
 test("a carving stores how far inside a symbol's dark lines each point lies", () => {
   // A light symbol with a dark bar ten pixels wide down its middle.
-  const symbol = bitmap(64, 64, 4);
-  for (let i = 0; i < 64 * 64; i++) symbol.data.set(Math.abs((i % 64) - 31.5) < 5 ? [20, 20, 20, 255] : [220, 200, 120, 255], i * 4);
-  const field = carving(symbol);
+  const sheet = bitmap(64, 64, 4);
+  for (let i = 0; i < 64 * 64; i++) sheet.data.set(Math.abs((i % 64) - 31.5) < 5 ? [20, 20, 20, 255] : [220, 200, 120, 255], i * 4);
+  const field = carving(symbol(sheet));
   expect([field.width, field.height, field.channels]).toEqual([ART, ART, 1]);
   const inside = ((field.data[64 * ART + 64] - 128) * CARVING_REACH) / 127;
   const outside = ((field.data[64 * ART + 100] - 128) * CARVING_REACH) / 127;
@@ -27,4 +27,30 @@ test("a carving stores how far inside a symbol's dark lines each point lies", ()
   expect(outside).toBe(-CARVING_REACH);
   // The symbol's own frame, round its edge, is no part of the carving.
   expect(field.data[64 * ART + 2]).toBeLessThan(128);
+});
+
+test("marks worth carving keep what joins a strong mark and drop the specks", () => {
+  const ink = bitmap(128, 128);
+  const fill = (left: number, top: number, side: number, value: number) => {
+    for (let y = top; y < top + side; y++) ink.data.fill(value, y * 128 + left, y * 128 + left + side);
+  };
+  fill(20, 20, 20, 255);
+  fill(40, 26, 8, 60);
+  fill(90, 90, 20, 60);
+  fill(100, 20, 2, 255);
+  const kept = marks(ink);
+  expect(kept.data[30 * 128 + 30]).toBe(255);
+  // A faint tail joined to the strong mark stays; a faint mark alone, and a speck however dark, go.
+  expect(kept.data[30 * 128 + 43]).toBeGreaterThan(127);
+  expect(kept.data[100 * 128 + 100]).toBe(0);
+  expect(kept.data[21 * 128 + 101]).toBe(0);
+});
+
+test("marks that all but touch are joined by a stroke, and marks further apart are not", () => {
+  const ink = bitmap(128, 128);
+  for (const left of [20, 45, 80]) for (let y = 50; y < 70; y++) ink.data.fill(255, y * 128 + left, y * 128 + left + 20);
+  const kept = marks(ink);
+  const column = (x: number) => Math.max(...Array.from({ length: 128 }, (_, y) => kept.data[y * 128 + x]));
+  expect(column(42)).toBeGreaterThan(127);
+  expect(column(72)).toBe(0);
 });

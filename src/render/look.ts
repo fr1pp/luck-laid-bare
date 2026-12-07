@@ -122,8 +122,8 @@ export interface Edge {
   wear: number;
 }
 
-/** Artwork is cut into the surface, inked onto it, or laid over the whole face as a picture. */
+/** Artwork is cut into the surface or laid over the whole face as a picture. */
 export interface Art {
   image: "skull" | "devil" | "joker";
-  as: "carving" | "ink" | "picture";
+  as: "carving" | "picture";
 }

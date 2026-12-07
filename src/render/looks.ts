@@ -144,7 +144,7 @@ export const LOOKS: Record<string, Look> = {
     { ...glazed, surface: { material: "marble", photo: "Marble021", contrast: 0.6, tint: 0.3, effect: "nacre" } },
     [0.728, 0.05, -0.032],
   ),
-  dieSkull: die(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "ink" } } }),
+  dieSkull: die(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "carving" } } }),
   dieTeeth_a: die(bone, [0.727, -0.003, 0.015], { art: DEVIL }),
   dieTeeth_b: die(bone, [0.704, 0.001, 0.039], { art: DEVIL }),
   dieTeeth_c: die(bone, [0.549, -0.002, 0.011], { art: DEVIL }),

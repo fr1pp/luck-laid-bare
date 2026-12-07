@@ -91,7 +91,7 @@ export function grain(rgb: Uint8Array, size: number): Plane {
 /** What a face is drawn from besides its look. */
 export interface FaceInputs {
   grain: Plane;
-  /** For a carving, how far inside the artwork's lines each point lies, in pixels; a mask of 0 to 1 for ink; sRGB of 0 to 1 for a picture. */
+  /** For a carving, how far inside the artwork's lines each point lies, in pixels; sRGB of 0 to 1 for a picture. */
   art?: Plane;
 }
 
@@ -377,7 +377,6 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       const patchy = 0.85 + 0.15 * noise(u, v, 20, seed + 27);
       blend(ink, clamp(look.pips.pigment * dent ** 1.5 * (0.6 + 0.4 * tucked) * patchy));
     }
-    if (art?.as === "ink" && inputs.art) blend(ink, sample(inputs.art, 0, u, v));
     if (surface.worn) blend(bare, wornAway(surface.worn, d, u, v));
     for (let c = 0; c < 3; c++) rgb[c] = Math.min(1, rgb[c] * lit);
     // A halo behind the face lights its very edge.

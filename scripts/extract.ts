@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ART, carving, inked } from "../src/art.ts";
+import { ART, carving, inked, marks, symbol } from "../src/art.ts";
 import {
   clearExtracted,
   type Descriptions,
@@ -121,10 +121,10 @@ for (const die of dice) {
   for (const [value, art] of Object.entries(LOOKS[die.icon].art ?? {})) {
     if (await hasArt(art.image)) continue;
     if (art.image === "devil") {
-      await saveArt(art.image, carving(crop(decodeDds(await ui.read(SIDES)), DEVIL_LEFT, 0, SYMBOL, SYMBOL)));
+      await saveArt(art.image, carving(symbol(crop(decodeDds(await ui.read(SIDES)), DEVIL_LEFT, 0, SYMBOL, SYMBOL))));
     } else if (art.image === "skull") {
-      // Marks inked on a face reach past the flat of it.
-      await saveArt(art.image, inked(await textureSide(objects, die, Number(value), -0.12)));
+      // The skull has no symbol: it is carved where its side of the texture is marked, and the marks reach past the flat.
+      await saveArt(art.image, carving(marks(inked(await textureSide(objects, die, Number(value), -0.12)))));
     } else {
       // The joker stands on the texture's side for a one, on its side.
       await saveArt(art.image, dropAlpha(turned(await textureSide(objects, die, 0, 0.03))));
