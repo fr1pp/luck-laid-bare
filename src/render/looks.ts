@@ -68,7 +68,7 @@ const bronze: Kind = {
 
 const wood: Kind = {
   surface: { material: "wood", photo: "Wood066", contrast: 1, tint: 0.5 },
-  pips: { radius: 6.6, wobble: 0.5, style: { kind: "carved", depth: 3.85, roundness: 0.45 } },
+  pips: { radius: 6.6, wobble: 0.5, style: { kind: "carved", depth: 3.85, roundness: 0.2 } },
   edge: { corner: 7, bevel: 3.5, wear: 0.175 },
   grime: 0,
 };
@@ -124,7 +124,7 @@ export const LOOKS: Record<string, Look> = {
   // The one die whose pips are cut and then painted.
   die_c: {
     surface: { material: "painted wood", photo: "PaintedWood009A", colour: [0.496, -0.051, 0.066], contrast: 1, tint: 0.5 },
-    pips: { radius: 6.6, wobble: 0.7, style: { kind: "carved", depth: 2.5, roundness: 1 }, paint: { colour: [0.805, -0.013, 0.159] } },
+    pips: { radius: 6, wobble: 0.7, style: { kind: "carved", depth: 1.5, roundness: 0.3 }, paint: { colour: [0.805, -0.013, 0.159] } },
     edge: { corner: 5, bevel: 2.5, wear: 0.25 },
     grime: 0,
   },

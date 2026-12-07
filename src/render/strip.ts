@@ -170,11 +170,6 @@ export interface Slot {
   inputs: FaceInputs;
 }
 
-/** A die's six sides as the slots of its strip. `inputs` gives what each side's face is drawn from. */
-export function slotsOf(die: Die, look: Look, inputs: FaceInputs[]): Slot[] {
-  return die.values.map((_, side) => ({ die, side, look, inputs: inputs[side] }));
-}
-
 /**
  * Draws faces in a row, each with the odds of its side on its own die, `scale` pixels to each of
  * the game's, as straight-alpha RGBA.
@@ -219,7 +214,7 @@ export function drawStrip(
       faceSeed(die.icon, die.values[side]),
       inputs,
       pixels,
-      lit ? { colour: BLUE, strength: RIM_TINT } : undefined,
+      lit ? { rim: { colour: BLUE, strength: RIM_TINT } } : {},
     );
     const faceLeft = Math.round((left + (FACE * (1 - size)) / 2) * scale);
     const faceTop = Math.round((MARGIN + (FACE * (1 - size)) / 2) * scale);

@@ -59,6 +59,12 @@ const INSET_CORNER = 6;
 const INSET_EDGE = 1.5;
 // How steeply the rim falls away at the outline.
 const BEVEL_SLOPE = 0.3;
+// The directions and distances the surface around a point in a cut is looked at, to find how much of the sky it hides.
+const AROUND = Array.from({ length: 8 }, (_, k) => [Math.cos((k + 0.5) * (Math.PI / 4)), Math.sin((k + 0.5) * (Math.PI / 4))]);
+const REACHES = [0.4, 0.9, 1.6, 2.6, 4, 6, 9];
+// How much of the light the hidden sky takes away, and the most the nearest wall alone takes in a quick drawing.
+const WALLS = 0.7;
+const QUICK_WALLS = 0.5;
 
 /** A square image of `channels` values per pixel. */
 export interface Plane {
@@ -163,12 +169,19 @@ export interface RimLight {
   strength: number;
 }
 
+export interface FaceOptions {
+  rim?: RimLight;
+  /** Judges the light in a cut from its nearest wall alone, without looking at the surface around each point: faster, and nearly the same. */
+  quick?: boolean;
+}
+
 /**
  * Draws one face of a die, `size` pixels across, as straight-alpha RGBA bytes.
  * `value` is the game's value for the face: 0 to 5 for one pip to six, or a value the look has artwork for.
  * `seed` varies the hand-cut irregularities from face to face.
  */
-export function drawFace(look: Look, value: number, seed: number, inputs: FaceInputs, size: number, rim?: RimLight): Uint8Array {
+export function drawFace(look: Look, value: number, seed: number, inputs: FaceInputs, size: number, options: FaceOptions = {}): Uint8Array {
+  const { rim } = options;
   const { surface, edge } = look;
   const style = look.pips.style;
   const radius = look.pips.radius;
@@ -178,7 +191,7 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
   const depth = style.depth || 0.01;
   const bevel = Math.max(edge.bevel, 0.01);
   // Less of the light from all around reaches the bottom of a deep cut than a shallow one.
-  const hollow = Math.min(0.6, 0.14 * depth);
+  const hollow = Math.min(0.33, 0.077 * depth);
   const body = surface.colour;
   const ink = [0, 0, 0];
   toRgb(Math.max(0.06, body[0] - 0.45), body[1] * 0.5, body[2] * 0.5, ink);
@@ -204,8 +217,9 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     }
     // A chip takes the edge back by no more than the cut is deep, and leaves the cut's inside as it was.
     if (!chipping || e < -1.3 * chipping || e > 1.5 * chipping) return e;
-    const u = x / FACE;
-    const v = y / FACE;
+    // Bits break away along the grain.
+    const u = x / FACE / Math.sqrt(tool.stretch);
+    const v = (y / FACE) * Math.sqrt(tool.stretch);
     const chip = Math.max(0, noise(u, v, 18, seed + 23) - 0.4) + 0.3 * Math.max(0, noise(u, v, 34, seed + 24));
     return e + chipping * Math.min(1.3, chip) * Math.min(1, 1 - e / (1.5 * chipping));
   };
@@ -213,10 +227,10 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
   // How deep the die's cuts are a distance in from their edge, as a share of the depth. Pips and carvings are cut alike.
   const cut = (e: number): number => {
     if (e <= 0) return 0;
-    // A flat-floored cut's walls slope at 45 degrees, so a narrow one never reaches its full depth.
-    const flat = ease(e / depth);
+    // A flat-floored cut's walls slope as the tool leaves them, so a narrow one never reaches its full depth.
+    const flat = 1 - (1 - Math.min(1, (e * tool.slope) / depth)) ** 2;
     if (style.kind === "ringed") return flat;
-    const bowl = e >= radius ? 1 : (1 - (1 - e / radius) ** 2) ** 1.5;
+    const bowl = e >= radius ? 1 : 1 - (1 - e / radius) ** 2;
     return style.roundness * bowl + (1 - style.roundness) * flat;
   };
 
@@ -285,7 +299,23 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       }
       shadowed = clamp(shadowed / (PENUMBRA * depth));
     }
-    const lit = (1 + (facing - 1) * (facing > 1 ? tool.shine : SHADE)) * (1 - hollow * Math.sqrt(dent)) * (1 - CAST * shadowed);
+    // The depth of a cut keeps out some of the light from all around, and so do its walls, which hide the sky up to their tops.
+    let walled = 0;
+    if (share && options.quick) {
+      // Only the nearest wall, as seen from this far inside it and this far down.
+      const down = depth * share;
+      walled = (QUICK_WALLS * down * down) / (down * down + e * e);
+    } else if (share) {
+      let seen = 0;
+      for (const [dx, dy] of AROUND) {
+        let rise = 0;
+        for (const r of REACHES) rise = Math.max(rise, (height(x + dx * r, y + dy * r, pip) - h) / r);
+        seen += 1 / (1 + rise * rise);
+      }
+      walled = WALLS * (1 - seen / AROUND.length);
+    }
+    const hidden = 1 - (1 - hollow * Math.sqrt(dent)) * (1 - walled);
+    const lit = (1 + (facing - 1) * (facing > 1 ? tool.shine : SHADE)) * (1 - hidden) * (1 - CAST * shadowed);
 
     // Paint is a coat on the material: it changes the colour and leaves the grain showing.
     let coat = painted ? clamp(e * scale + 0.5) : 0;

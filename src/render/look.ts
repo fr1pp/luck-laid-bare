@@ -46,6 +46,8 @@ export interface Tooling {
   stretch: number;
   /** How far, in pixels, bits break away from the edge of a cut. */
   chipping: number;
+  /** How steeply a cut's walls fall from its edge: 1 for 45 degrees. */
+  slope: number;
 }
 
 /** What a material is like to light and to cut. */
@@ -58,13 +60,13 @@ export interface Substance extends Tooling {
   bare?: Lab;
 }
 
-const PUNCHED: Tooling = { roughness: 0.07, fineness: 22, stretch: 1, chipping: 0 };
-const CHISELLED: Tooling = { roughness: 0.025, fineness: 48, stretch: 1, chipping: 0.6 };
-const GOUGED: Tooling = { roughness: 0.05, fineness: 44, stretch: 6, chipping: 0 };
+const PUNCHED: Tooling = { roughness: 0.07, fineness: 22, stretch: 1, chipping: 0, slope: 1 };
+const CHISELLED: Tooling = { roughness: 0.025, fineness: 48, stretch: 1, chipping: 0.6, slope: 1 };
+const GOUGED: Tooling = { roughness: 0.05, fineness: 44, stretch: 6, chipping: 0.3, slope: 2 };
 // A dimple cut to hold paint: shallower work than a bare pip, its marks mostly filled.
-const DIMPLED: Tooling = { roughness: 0.02, fineness: 26, stretch: 2, chipping: 0 };
-const PRESSED: Tooling = { roughness: 0.03, fineness: 12, stretch: 1, chipping: 0.3 };
-const DRILLED: Tooling = { roughness: 0.015, fineness: 30, stretch: 1, chipping: 0.2 };
+const DIMPLED: Tooling = { roughness: 0.02, fineness: 26, stretch: 2, chipping: 0, slope: 1 };
+const PRESSED: Tooling = { roughness: 0.03, fineness: 12, stretch: 1, chipping: 0.3, slope: 1 };
+const DRILLED: Tooling = { roughness: 0.015, fineness: 30, stretch: 1, chipping: 0.2, slope: 1 };
 
 export const SUBSTANCES: Record<Material, Substance> = {
   steel: { ...PUNCHED, shine: 1.1, sheen: 1 },
