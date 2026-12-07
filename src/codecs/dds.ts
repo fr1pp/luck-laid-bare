@@ -8,7 +8,7 @@ const FOURCC = { DXT1: 0x31545844, DXT5: 0x35545844, DX10: 0x30315844 };
 export type BlockFormat = "bc1" | "bc3" | "bc7";
 
 /** The block formats read, by DXGI format number: each in its linear and sRGB variants. */
-export const DXGI_FORMATS: Record<number, BlockFormat> = { 71: "bc1", 72: "bc1", 77: "bc3", 78: "bc3", 98: "bc7", 99: "bc7" };
+const DXGI_FORMATS: Record<number, BlockFormat> = { 71: "bc1", 72: "bc1", 77: "bc3", 78: "bc3", 98: "bc7", 99: "bc7" };
 
 const BLOCK_BYTES: Record<BlockFormat, number> = { bc1: 8, bc3: 16, bc7: 16 };
 
@@ -176,7 +176,7 @@ export function decodeBlocks(format: BlockFormat, data: Uint8Array, width: numbe
   return out;
 }
 
-export interface DdsHeader {
+interface DdsHeader {
   width: number;
   height: number;
   format: BlockFormat;
@@ -185,7 +185,7 @@ export interface DdsHeader {
 }
 
 /** Reads a DDS file's header; a pixel format other than BC1, BC3 or BC7 is an error. */
-export function ddsHeader(bytes: Uint8Array): DdsHeader {
+function ddsHeader(bytes: Uint8Array): DdsHeader {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(0, true) !== MAGIC) throw new Error("not a DDS file");
   const height = view.getUint32(12, true);

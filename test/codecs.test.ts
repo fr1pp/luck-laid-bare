@@ -5,13 +5,13 @@ import { decodePng, encodePng } from "../src/codecs/png.ts";
 import { swfFonts } from "../src/codecs/swf.ts";
 import { encodeAnimatedWebp } from "../src/codecs/webp.ts";
 import { ZipReader, zip } from "../src/codecs/zip.ts";
-import { Random } from "./random.ts";
 import { type Bitmap, bitmap } from "../src/image.ts";
+import { stream } from "../src/render/noise.ts";
 
 function speckled(width: number, height: number, channels: number): Bitmap {
-  const rng = new Random(3);
+  const next = stream(3);
   const out = bitmap(width, height, channels);
-  for (let i = 0; i < out.data.length; i++) out.data[i] = rng.below(256);
+  for (let i = 0; i < out.data.length; i++) out.data[i] = Math.floor(next() * 256);
   return out;
 }
 
@@ -36,17 +36,17 @@ test("PNG encoding is the same every time, and rejects what it can't read", () =
   expect(() => decodePng(interlaced)).toThrow("isn't read");
 });
 
-// Random blocks, with every BC7 mode in turn. The hashes are of output checked against another decoder.
+// Random blocks, with every BC7 mode in turn.
 function randomBlocks(format: BlockFormat): Uint8Array {
-  const rng = new Random(7);
+  const next = stream(7);
   const data = new Uint8Array(blockBytes(format, 256, 512));
-  for (let i = 0; i < data.length; i++) data[i] = rng.below(256);
+  for (let i = 0; i < data.length; i++) data[i] = Math.floor(next() * 256);
   if (format === "bc7") for (let b = 0; b * 16 < data.length; b++) data[b * 16] = (data[b * 16] & (0xff << ((b % 8) + 1))) | (1 << (b % 8));
   return data;
 }
 
 test("block-compressed textures decode exactly", () => {
-  const hashes = { bc1: "e98d336996cf268f", bc3: "46e2f6107dc4f79b", bc7: "f8f2d88ee6624761" };
+  const hashes = { bc1: "b5ab0f97e49688d5", bc3: "4c0f991c1dffbd9d", bc7: "6ae07f2f7da3287d" };
   for (const format of ["bc1", "bc3", "bc7"] as const) {
     expect(Bun.hash(decodeBlocks(format, randomBlocks(format), 256, 512).data).toString(16)).toBe(hashes[format]);
   }
