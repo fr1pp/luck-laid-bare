@@ -7,16 +7,6 @@ function die(kind: Kind, colour: Lab, more: Partial<Look> = {}): Look {
   return { ...kind, surface: { ...kind.surface, colour }, ...more };
 }
 
-// Dark pigment rubbed into a die's grooves: its own colour, deepened.
-function pigment(colour: Lab): Lab {
-  return [colour[0] - 0.216, colour[1] * 0.76, colour[2] * 0.76];
-}
-
-/** The same pips with pigment in them. */
-function inked(kind: Kind, colour: Lab, more: Partial<Look> = {}): Look {
-  return die({ ...kind, pips: { ...kind.pips, paint: { colour: pigment(colour) } } }, colour, more);
-}
-
 const stone: Kind = {
   surface: { material: "stone", photo: "Rock030", contrast: 0.45, tint: 0.2 },
   pips: { radius: 6.6, wobble: 0.4, style: { kind: "carved", depth: 2.8, roundness: 0.8 } },
@@ -75,7 +65,7 @@ const wood: Kind = {
 
 const bone: Kind = {
   surface: { material: "bone", photo: "Ivory001B", contrast: 1, tint: 0.5 },
-  pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.6, ring: 0.64, dot: 0.4 } },
+  pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.6, ring: 0.64, dot: 0.4 }, pigment: 0.9 },
   edge: { corner: 9, bevel: 4.5, wear: 0.3 },
   grime: 0.6,
 };
@@ -154,14 +144,14 @@ export const LOOKS: Record<string, Look> = {
     { ...glazed, surface: { material: "marble", photo: "Marble021", contrast: 0.6, tint: 0.3, effect: "nacre" } },
     [0.728, 0.05, -0.032],
   ),
-  dieSkull: inked(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "ink" } } }),
-  dieTeeth_a: inked(bone, [0.727, -0.003, 0.015], { art: DEVIL }),
-  dieTeeth_b: inked(bone, [0.704, 0.001, 0.039], { art: DEVIL }),
-  dieTeeth_c: inked(bone, [0.549, -0.002, 0.011], { art: DEVIL }),
-  dieCursed: inked(
+  dieSkull: die(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "ink" } } }),
+  dieTeeth_a: die(bone, [0.727, -0.003, 0.015], { art: DEVIL }),
+  dieTeeth_b: die(bone, [0.704, 0.001, 0.039], { art: DEVIL }),
+  dieTeeth_c: die(bone, [0.549, -0.002, 0.011], { art: DEVIL }),
+  dieCursed: die(
     {
       surface: { material: "copper", photo: "Rock030", contrast: 0.9, tint: 0.6, effect: "patina" },
-      pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.2, ring: 0.46, dot: 0.32 } },
+      pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.2, ring: 0.46, dot: 0.32 }, pigment: 0.5 },
       edge: { corner: 5, bevel: 2.5, wear: 0.3 },
       grime: 0,
     },

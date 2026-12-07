@@ -371,6 +371,12 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       const speck = noise(u, v, 110, seed + 16);
       blend(ink, clamp(look.grime * (ease((blotch - 0.3) / 1.5) * (0.1 + 0.55 * clamp(0.3 + 0.6 * speck)) + 0.12 * dent)));
     }
+    if (look.pips.pigment && dent) {
+      // Pigment settles at the bottom of a cut and in against its walls, thinning up them, and lies a little unevenly.
+      const tucked = walled / (options.quick ? QUICK_WALLS : WALLS);
+      const patchy = 0.85 + 0.15 * noise(u, v, 20, seed + 27);
+      blend(ink, clamp(look.pips.pigment * dent ** 1.5 * (0.6 + 0.4 * tucked) * patchy));
+    }
     if (art?.as === "ink" && inputs.art) blend(ink, sample(inputs.art, 0, u, v));
     if (surface.worn) blend(bare, wornAway(surface.worn, d, u, v));
     for (let c = 0; c < 3; c++) rgb[c] = Math.min(1, rgb[c] * lit);

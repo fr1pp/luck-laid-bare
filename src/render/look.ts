@@ -87,8 +87,10 @@ export interface Pips {
   /** 0 round and on the grid, 1 hand-cut. */
   wobble: number;
   style: Carved | Ringed;
-  /** Paint or pigment in the cuts; on the flat where a cut has no depth. */
+  /** Paint in the cuts; on the flat where a cut has no depth. */
   paint?: Paint;
+  /** Dark pigment rubbed into the cuts, gathered where they are deepest and most enclosed: 0 none, 1 as dark as it gets. */
+  pigment?: number;
 }
 
 export interface Carved {
