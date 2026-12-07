@@ -127,6 +127,9 @@ function across(pip: Pip, x: number, y: number): number {
   return r / (pip.radius * rim);
 }
 
+/** The box the face's outline is drawn in: left, top, right, bottom. */
+export const BOUNDS = [LEFT, TOP, RIGHT, BOTTOM] as const;
+
 /** How far inside the face's rounded outline a point lies; negative outside. */
 export function inside(x: number, y: number, corner: number): number {
   const qx = Math.abs(x - (LEFT + RIGHT) / 2) - ((RIGHT - LEFT) / 2 - corner);

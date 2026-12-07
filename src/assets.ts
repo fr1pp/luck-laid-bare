@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { CARVING_REACH } from "./art.ts";
 import { decodePng } from "./codecs/png.ts";
 import { type FaceInputs, grain, type Plane } from "./die/face.ts";
 import { LOOKS } from "./die/looks.ts";
@@ -58,8 +59,6 @@ export async function readLabelGlyphs(): Promise<Glyphs> {
 // The three bone dice with a devil's head differ only in colour and share theirs.
 const PATCHES: Record<string, string> = { dieTeeth_a: "dieTeeth", dieTeeth_b: "dieTeeth", dieTeeth_c: "dieTeeth" };
 const PATCH = 128;
-// How many pixels of the game's the ends of a carving's stored range of distances stand for.
-const CARVING_REACH = 8;
 
 const loaded = new Map<string, Promise<unknown>>();
 function once<T>(key: string, load: () => Promise<T>): Promise<T> {

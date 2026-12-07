@@ -38,3 +38,32 @@ export function dropAlpha(image: Bitmap): Bitmap {
   for (let i = 0, o = 0; i < image.data.length; i += 4, o += 3) out.data.set(image.data.subarray(i, i + 3), o);
   return out;
 }
+
+/** An image made smaller, each pixel the average of the pixels it covers. Colour is weighed by how solid it is. */
+export function shrunk(image: Bitmap, width: number, height: number): Bitmap {
+  const c = image.channels;
+  const out = bitmap(width, height, c);
+  const sum = new Float64Array(c);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      sum.fill(0);
+      let weight = 0;
+      let count = 0;
+      const y1 = Math.max(Math.floor((y * image.height) / height) + 1, Math.floor(((y + 1) * image.height) / height));
+      const x1 = Math.max(Math.floor((x * image.width) / width) + 1, Math.floor(((x + 1) * image.width) / width));
+      for (let v = Math.floor((y * image.height) / height); v < y1; v++) {
+        for (let u = Math.floor((x * image.width) / width); u < x1; u++) {
+          const at = (v * image.width + u) * c;
+          const solid = c === 4 ? image.data[at + 3] / 255 : 1;
+          for (let k = 0; k < Math.min(c, 3); k++) sum[k] += image.data[at + k] * solid;
+          weight += solid;
+          count++;
+        }
+      }
+      const to = (y * width + x) * c;
+      for (let k = 0; k < Math.min(c, 3); k++) out.data[to + k] = weight ? Math.round(sum[k] / weight) : 0;
+      if (c === 4) out.data[to + 3] = Math.round((255 * weight) / count);
+    }
+  }
+  return out;
+}
