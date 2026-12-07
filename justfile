@@ -17,10 +17,6 @@ media:
 extract:
     bun src/extract.ts
 
-# Bundle the renderer for browsers into dist/web/, with what each die is drawn from
-web:
-    bun src/export.ts
-
 # Type-check, lint, check formatting and run the tests
 check:
     bun check
