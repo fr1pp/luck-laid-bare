@@ -40,15 +40,15 @@ Delete the `luck_laid_bare` folder from `KingdomComeDeliverance2\Mods\`.
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
 <img src="media/source.png" width="109" alt="Source"><br>
-Everything is built from the game files with [Bun](https://bun.com).
+Everything is built from the game files with [Bun](https://bun.com). Set `KCD2` in `.env` to the game's folder.
 
 | Command | Does |
 | --- | --- |
-| `bun run extract` | Reads the dice, their descriptions and icons, the faces that show artwork, and the fonts the mod draws in, from the installed game (`KCD2` in `.env`) into `assets/`, and cuts each die's patches of surface texture |
-| `bun run build` | Renders every preset and packs one mod per preset into `dist/` |
-| `bun run media` | Renders the images on this page and the Nexus gallery |
-| `bun run verify` | Type-checks, lints and runs the tests |
+| `bun run extract` | Extracts the game's dice data and art into `assets/` |
+| `bun run build` | Packs one mod per preset into `dist/` |
+| `bun run media` | Renders the README and Nexus images |
+| `bun run verify` | Type-checks, lints and tests |
 
 Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
 
-Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to [Warhorse Studios](https://warhorsestudios.cz/en).
+Code is [MIT](LICENSE) licensed. The game's fonts and artwork shown in `media/` belong to [Warhorse Studios](https://warhorsestudios.cz/en).
