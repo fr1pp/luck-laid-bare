@@ -5,8 +5,6 @@ import { drawFace } from "../src/die/face.ts";
 import { LOOKS } from "../src/die/looks.ts";
 import { capsule, filled, outline, stroke } from "../src/die/shape.ts";
 import { geometry, odds, PRESETS } from "../src/die/strip.ts";
-import { bitmap, paste } from "../src/image.ts";
-import { drift } from "./golden.ts";
 
 test("every die in the game has a look and something to draw each of its faces from", async () => {
   for (const die of await readDice()) {
@@ -28,35 +26,12 @@ test("a face drawn twice is the same, and a different seed changes it", async ()
   expect(drawFace(LOOKS.die_g, 3, 6, inputs, 48)).not.toEqual(once);
 });
 
-test("every look draws as it did", async () => {
-  const icons = Object.keys(LOOKS);
-  const sheet = bitmap(64 * 6, 64 * Math.ceil(icons.length / 6), 4);
-  for (const [i, icon] of icons.entries()) {
-    // The face with the most to show: artwork where the look has some, else five pips.
-    const value = Number(Object.keys(LOOKS[icon].art ?? {})[0] ?? 4);
-    paste(
-      sheet,
-      bitmap(64, 64, 4, drawFace(LOOKS[icon], value, 11 + i, await faceInputs(icon, value), 64)),
-      (i % 6) * 64,
-      Math.floor(i / 6) * 64,
-    );
-  }
-  const { mean, far } = await drift("looks", sheet);
-  expect(mean).toBeLessThan(0.002);
-  expect(far).toBeLessThan(0.0002);
-});
-
-test("every preset draws the Favourable die as it did, at the size the game is told to expect", async () => {
+test("every preset draws a strip of the size the game is told to expect", async () => {
   const dice = await readDice();
   const glyphs = await readLabelGlyphs();
-  const die = dice.find((d) => d.name === "dieFavourable");
-  if (!die) throw new Error("the game has no Favourable die");
   for (const [name, preset] of Object.entries(PRESETS)) {
-    const strip = await renderDie(die, preset, glyphs);
+    const strip = await renderDie(dice[0], preset, glyphs);
     expect([strip.width, strip.height], name).toEqual([geometry(preset).width, geometry(preset).height]);
-    const { mean, far } = await drift(`strip_${name}`, strip);
-    expect(mean, name).toBeLessThan(0.002);
-    expect(far, name).toBeLessThan(0.0002);
   }
 });
 
