@@ -3,11 +3,12 @@ import { basename, join } from "node:path";
 import { ART, carving, inked, picture } from "./art.ts";
 import { ASSETS } from "./assets.ts";
 import { blockBytes, DXGI_FORMATS, decodeBlocks, decodeDds } from "./codecs/dds.ts";
-import { encodePng } from "./codecs/png.ts";
+import { decodePng, encodePng } from "./codecs/png.ts";
 import { swfFonts } from "./codecs/swf.ts";
 import { ZipReader } from "./codecs/zip.ts";
 import { LOOKS } from "./die/looks.ts";
 import { type Bitmap, bitmap, crop, dropAlpha, shrunk } from "./image.ts";
+import { PHOTOS, patches } from "./patches.ts";
 
 const FONTS = "Libs/UI/gfxfontlib_glyphs.gfx";
 // The fonts the mod draws in: the item panel's, for the labels, and those the mod page's images are lettered in.
@@ -254,7 +255,7 @@ async function main(): Promise<void> {
   const game = process.env.KCD2;
   if (!game) throw new Error("set KCD2 to the game's folder");
   const ui = await Paks.open(game, "IPL_GameData.pak", "Libs/UI/");
-  for (const folder of ["icons", "fonts", "art"]) {
+  for (const folder of ["icons", "fonts", "art", "patches"]) {
     await rm(join(ASSETS, folder), { recursive: true, force: true });
     await mkdir(join(ASSETS, folder), { recursive: true });
   }
@@ -280,6 +281,21 @@ async function main(): Promise<void> {
   const descriptions: Record<string, Record<string, string>> = {};
   for (const pak of paks) descriptions[pak] = await readDescriptions(join(localization, pak), keys);
   await Bun.write(join(ASSETS, "descriptions.json"), json(descriptions));
+
+  // Each die's squares of surface texture, cut from the photograph of its material.
+  const photos = new Map<string, Bitmap>();
+  for (const icon of new Set(dice.map((die) => die.icon))) {
+    const name = PHOTOS[icon];
+    if (!name) throw new Error(`${icon} has no photograph of its material in patches.ts`);
+    if (!photos.has(name)) {
+      photos.set(
+        name,
+        dropAlpha(decodePng(await new Bun.Image(join(ASSETS, "materials", `${name}.jpg`)).png({ compressionLevel: 0 }).bytes())),
+      );
+    }
+    const faces = 1 + Math.max(...dice.filter((die) => die.icon === icon).flatMap((die) => die.values));
+    await Bun.write(join(ASSETS, "patches", `${icon}.png`), encodePng(patches(photos.get(name) as Bitmap, name, icon, faces)));
+  }
 
   // The faces that show artwork, each from where the game keeps it.
   const objects = await Paks.open(game, "*Objects*.pak", MODELS);

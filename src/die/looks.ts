@@ -116,7 +116,7 @@ export const LOOKS: Record<string, Look> = {
   die_r: blue,
   die_r_devil: blue,
   die_balatro: {
-    surface: { material: "painted wood", colour: [0.709, -0.029, -0.09], contrast: 0.6, tint: 0.4, worn: { edges: 3, scuffs: 0.6 } },
+    surface: { material: "painted wood", colour: [0.709, -0.029, -0.09], contrast: 0.6, tint: 0.4, worn: { edges: 1.5, scuffs: 0.6 } },
     pips: {
       radius: 6.6,
       wobble: 0.3,

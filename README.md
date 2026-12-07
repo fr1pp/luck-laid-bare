@@ -44,13 +44,13 @@ Everything is built from the game files with [Bun](https://bun.com). Run `bun in
 
 | Command | Does |
 | --- | --- |
-| `bun run extract` | Reads the dice, their descriptions and icons, the faces that show artwork, and the fonts the mod draws in, from the installed game (`KCD2` in `.env`) into `assets/` |
+| `bun run extract` | Reads the dice, their descriptions and icons, the faces that show artwork, and the fonts the mod draws in, from the installed game (`KCD2` in `.env`) into `assets/`, and cuts each die's patches of surface texture |
 | `bun run build` | Renders every preset and packs one mod per preset into `dist/` |
 | `bun run media` | Renders the images on this page and the Nexus gallery |
 | `bun run verify` | Type-checks, lints and runs the tests |
 
 The renderer in `src/die/` is plain TypeScript with no dependencies. It reads no files and uses nothing of Bun's, so it draws the same dice in a browser. A die is a height map, lit once: its outline, pips and carvings are shapes measured by distance, and how it looks is plain data in `looks.ts`, with what each material is like to cut and to light beside it in `look.ts`.
 
-`assets/patches/` holds each die's squares of surface texture, cut from [ambientCG](https://ambientcg.com) photographs (CC0). It is the one folder of `assets/` that isn't extracted.
+Each die's surface texture is cut from an [ambientCG](https://ambientcg.com) photograph (CC0) in `assets/materials/`, the one folder of `assets/` that doesn't come from the game.
 
 Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to [Warhorse Studios](https://warhorsestudios.cz/en).

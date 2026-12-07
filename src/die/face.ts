@@ -81,7 +81,7 @@ export function grain(rgb: Uint8Array, size: number): Plane {
 /** What a face is drawn from besides its look. */
 export interface FaceInputs {
   grain: Plane;
-  /** For a carving, how far inside the artwork's lines each point lies, in pixels; a mask of 0 to 1 for ink; sRGB of 0 to 1 for a picture. */
+  /** For a carving, how far inside the artwork's lines each point lies, in pixels; a mask of 0 to 1 for ink; sRGB of 0 to 1 for a picture, with how solid it is where it has a fourth channel. */
   art?: Plane;
 }
 
@@ -126,9 +126,6 @@ function across(pip: Pip, x: number, y: number): number {
   const rim = 1 + b[0] * s2 + b[1] * c2 + b[2] * s3 + b[3] * c3 + b[4] * (s3 * c2 + c3 * s2) + b[5] * (c3 * c2 - s3 * s2);
   return r / (pip.radius * rim);
 }
-
-/** The box the face's outline is drawn in: left, top, right, bottom. */
-export const BOUNDS = [LEFT, TOP, RIGHT, BOTTOM] as const;
 
 /** How far inside the face's rounded outline a point lies; negative outside. */
 export function inside(x: number, y: number, corner: number): number {
@@ -322,7 +319,10 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     }
     if (surface.effect !== "patina") l *= gleam;
     toRgb(clamp(l), a, b, rgb);
-    if (art?.as === "picture" && inputs.art) for (let c = 0; c < 3; c++) rgb[c] = sample(inputs.art, c, u, v);
+    if (art?.as === "picture" && inputs.art) {
+      const shown = inputs.art.channels === 4 ? sample(inputs.art, 3, u, v) : 1;
+      for (let c = 0; c < 3; c++) rgb[c] += (sample(inputs.art, c, u, v) - rgb[c]) * shown;
+    }
     if (look.grime) {
       // Dirt lies in blotches, broken up into specks, and gathers in anything cut into the surface.
       const blotch = 0.55 * noise(u, v, 9, seed + 14) + 0.45 * noise(u, v, 23, seed + 15);

@@ -5,6 +5,7 @@ import { type FaceInputs, grain, type Plane } from "./die/face.ts";
 import { LOOKS } from "./die/looks.ts";
 import type { Die, Glyphs } from "./die/strip.ts";
 import type { Bitmap } from "./image.ts";
+import { PATCH } from "./patches.ts";
 
 export const ROOT = join(import.meta.dir, "..");
 export const ASSETS = join(ROOT, "assets");
@@ -55,11 +56,6 @@ export async function readLabelGlyphs(): Promise<Glyphs> {
   return glyphsOf(await readFont(LABEL_FONT), "0123456789%");
 }
 
-// Material patches are stored per icon, a 128-pixel square for each of the game's face values in a row.
-// The three bone dice with a devil's head differ only in colour and share theirs.
-const PATCHES: Record<string, string> = { dieTeeth_a: "dieTeeth", dieTeeth_b: "dieTeeth", dieTeeth_c: "dieTeeth" };
-const PATCH = 128;
-
 const loaded = new Map<string, Promise<unknown>>();
 function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!loaded.has(key)) loaded.set(key, load());
@@ -75,7 +71,7 @@ export function faceInputs(icon: string, value: number): Promise<FaceInputs> {
   return once(`${icon} ${value}`, async () => {
     const look = LOOKS[icon];
     if (!look) throw new Error(`${icon} has no look in looks.ts`);
-    const patches = await once(`patches ${icon}`, () => readPng(join(ASSETS, "patches", `${PATCHES[icon] ?? icon}.png`)));
+    const patches = await once(`patches ${icon}`, () => readPng(join(ASSETS, "patches", `${icon}.png`)));
     if ((value + 1) * PATCH > patches.width) throw new Error(`${icon} has no material patch for face ${value}`);
     const rgb = new Uint8Array(PATCH * PATCH * 3);
     for (let y = 0; y < PATCH; y++) {
