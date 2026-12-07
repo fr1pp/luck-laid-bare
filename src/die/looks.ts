@@ -71,7 +71,12 @@ const scuffed = { edges: 0, scuffs: 0.75 };
 // Painted on the flat, with marks where the blue shows through.
 const blue: Look = {
   surface: { material: "painted wood", colour: [0.549, -0.028, -0.051], contrast: 1, tint: 0.5 },
-  pips: { radius: 6.6, wobble: 0.7, style: { kind: "carved", depth: 0, roundness: 0.2 }, paint: { colour: [0.815, -0.01, 0.006], worn: scuffed } },
+  pips: {
+    radius: 6.6,
+    wobble: 0.7,
+    style: { kind: "carved", depth: 0, roundness: 0.2 },
+    paint: { colour: [0.815, -0.01, 0.006], worn: scuffed },
+  },
   edge: { corner: 5, bevel: 2.5, wear: 0.25 },
   grime: 0,
 };
@@ -112,13 +117,21 @@ export const LOOKS: Record<string, Look> = {
   die_r_devil: blue,
   die_balatro: {
     surface: { material: "painted wood", colour: [0.709, -0.029, -0.09], contrast: 0.6, tint: 0.4, worn: { edges: 3, scuffs: 0.6 } },
-    pips: { radius: 6.6, wobble: 0.3, style: { kind: "carved", depth: 0, roundness: 0.6 }, paint: { colour: [0.185, 0.012, 0.005], worn: scuffed } },
+    pips: {
+      radius: 6.6,
+      wobble: 0.3,
+      style: { kind: "carved", depth: 0, roundness: 0.6 },
+      paint: { colour: [0.185, 0.012, 0.005], worn: scuffed },
+    },
     edge: { corner: 5, bevel: 2.5, wear: 0.1 },
     grime: 0,
     art: { 6: { image: "joker", as: "picture" } },
   },
   die_kcd: die(glazed, [0.879, 0, 0.023]),
-  problemovejParchant_pearlDice: die({ ...glazed, surface: { material: "marble", contrast: 0.6, tint: 0.3, effect: "nacre" } }, [0.728, 0.05, -0.032]),
+  problemovejParchant_pearlDice: die(
+    { ...glazed, surface: { material: "marble", contrast: 0.6, tint: 0.3, effect: "nacre" } },
+    [0.728, 0.05, -0.032],
+  ),
   dieSkull: inked(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "ink" } } }),
   dieTeeth_a: inked(bone, [0.727, -0.003, 0.015], { art: DEVIL }),
   dieTeeth_b: inked(bone, [0.704, 0.001, 0.039], { art: DEVIL }),

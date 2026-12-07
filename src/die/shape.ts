@@ -14,8 +14,14 @@ export function box(left: number, top: number, right: number, bottom: number): S
   return (x, y) => Math.min(x - left, right - x, y - top, bottom - y);
 }
 
-export const both = (a: Shape, b: Shape): Shape => (x, y) => Math.min(a(x, y), b(x, y));
-export const either = (shapes: Shape[]): Shape => (x, y) => shapes.reduce((d, shape) => Math.max(d, shape(x, y)), -Infinity);
+export const both =
+  (a: Shape, b: Shape): Shape =>
+  (x, y) =>
+    Math.min(a(x, y), b(x, y));
+export const either =
+  (shapes: Shape[]): Shape =>
+  (x, y) =>
+    shapes.reduce((d, shape) => Math.max(d, shape(x, y)), -Infinity);
 
 /** A curved line from one point to another that bows sideways by `bow` and narrows from `width` to `width * (1 - taper)`. */
 export function stroke(x0: number, y0: number, x1: number, y1: number, width: number, taper: number, bow: number): Shape {

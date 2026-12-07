@@ -58,10 +58,10 @@ const BASELINE = 67;
 // How far the widest percentage hangs past its face.
 const HANG = 15;
 
-/** A strip's size and the distance from one face to the next, in the game's pixels. */
-export function geometry(preset: Preset): { width: number; height: number; pitch: number } {
+/** A strip's size, the distance from one face to the next and the room left around the faces, in the game's pixels. */
+export function geometry(preset: Preset): { width: number; height: number; pitch: number; margin: number } {
   const pitch = FACE + (preset.label === "percent" ? HANG : MARGIN);
-  return { width: MARGIN + 6 * pitch, height: preset.label === "tallies" ? 93 : 86, pitch };
+  return { width: MARGIN + 6 * pitch, height: preset.label === "tallies" ? 93 : 86, pitch, margin: MARGIN };
 }
 
 interface Part {
@@ -96,7 +96,11 @@ function percent(chance: number, colour: Rgb, glyphs: Glyphs): Label {
     x += glyphs[c].advance * size;
     return shape;
   });
-  return { parts: [{ shape: either(shapes), colour, opacity: 1 }], clearance: 2.4, bounds: [left - 4, BASELINE - DIGIT, FACE + HANG + 4, BASELINE + 8] };
+  return {
+    parts: [{ shape: either(shapes), colour, opacity: 1 }],
+    clearance: 2.4,
+    bounds: [left - 4, BASELINE - DIGIT, FACE + HANG + 4, BASELINE + 8],
+  };
 }
 
 function bar(chance: number, colour: Rgb): Label {
@@ -138,7 +142,11 @@ function tally(chance: number, seed: number): Label {
     shapes.push(stroke(x0, y0, x0 + Math.sin(angle) * length, y0 + Math.cos(angle) * length, 2, 0.5, jitter(0.5)));
     x += SPACING;
   }
-  return { parts: shapes.length ? [{ shape: either(shapes), colour: CHALK, opacity: 1 }] : [], clearance: 0.3, bounds: [0, top - 3, x + 8, top + LENGTH + 6] };
+  return {
+    parts: shapes.length ? [{ shape: either(shapes), colour: CHALK, opacity: 1 }] : [],
+    clearance: 0.3,
+    bounds: [0, top - 3, x + 8, top + LENGTH + 6],
+  };
 }
 
 function hash(text: string): number {
@@ -154,24 +162,43 @@ function bell(x: number): number {
   return x < 0 ? tail / 2 : 1 - tail / 2;
 }
 
+/** One place in a strip: a side of a die, drawn in a look. */
+export interface Slot {
+  die: Die;
+  side: number;
+  look: Look;
+  inputs: FaceInputs;
+}
+
+/** A die's six sides as the slots of its strip. `inputs` gives what each side's face is drawn from. */
+export function slotsOf(die: Die, look: Look, inputs: FaceInputs[]): Slot[] {
+  return die.values.map((_, side) => ({ die, side, look, inputs: inputs[side] }));
+}
+
 /**
- * Draws a die's six faces in a row with their odds, `scale` pixels to each of the game's, as
- * straight-alpha RGBA bytes. `inputs` gives what each side's face is drawn from.
+ * Draws faces in a row, each with the odds of its side on its own die, `scale` pixels to each of
+ * the game's, as straight-alpha RGBA.
  */
-export function drawStrip(die: Die, look: Look, preset: Preset, inputs: FaceInputs[], glyphs: Glyphs, scale = 1): { width: number; height: number; data: Uint8Array } {
+export function drawStrip(
+  slots: Slot[],
+  preset: Preset,
+  glyphs: Glyphs,
+  scale = 1,
+): { width: number; height: number; channels: 4; data: Uint8Array } {
   const at = geometry(preset);
   const width = Math.round(at.width * scale);
   const height = Math.round(at.height * scale);
   // Premultiplied.
   const canvas = new Float32Array(width * height * 4);
-  const chances = odds(die);
-  const most = Math.max(...chances);
   const fair = 100 / 6;
-  const seed = hash(die.icon);
-  const corner = look.edge.corner;
 
-  chances.forEach((chance, side) => {
-    const left = MARGIN + side * at.pitch;
+  slots.forEach(({ die, side, look, inputs }, slot) => {
+    const chances = odds(die);
+    const chance = chances[side];
+    const most = Math.max(...chances);
+    const seed = hash(die.icon);
+    const corner = look.edge.corner;
+    const left = MARGIN + slot * at.pitch;
     const size = 1 - (preset.shrink * (most - chance)) / most;
     const lit = preset.glow && chance === most && most > fair;
     const lead = chance > fair ? (chance - fair) / (most - fair) : 0;
@@ -187,7 +214,14 @@ export function drawStrip(die: Die, look: Look, preset: Preset, inputs: FaceInpu
     const mark = either(label.parts.map((part) => part.shape));
 
     const pixels = Math.round(FACE * size * scale);
-    const face = drawFace(look, die.values[side], seed + die.values[side] * 31, inputs[side], pixels, lit ? { colour: BLUE, strength: RIM_TINT } : undefined);
+    const face = drawFace(
+      look,
+      die.values[side],
+      seed + die.values[side] * 31,
+      inputs,
+      pixels,
+      lit ? { colour: BLUE, strength: RIM_TINT } : undefined,
+    );
     const faceLeft = Math.round((left + (FACE * (1 - size)) / 2) * scale);
     const faceTop = Math.round((MARGIN + (FACE * (1 - size)) / 2) * scale);
 
@@ -256,5 +290,5 @@ export function drawStrip(die: Die, look: Look, preset: Preset, inputs: FaceInpu
     data[i + 2] = Math.round((255 * canvas[i + 2]) / a);
     data[i + 3] = Math.round(255 * Math.min(1, a));
   }
-  return { width, height, data };
+  return { width, height, channels: 4, data };
 }

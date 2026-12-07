@@ -1,21 +1,9 @@
 import { join } from "node:path";
 import { decodePng } from "./codecs/png.ts";
-import {
-  devilMask,
-  type Face,
-  type FaceSources,
-  faceSeed,
-  keepsGrain,
-  type MaterialPatch,
-  materialPatch,
-  measurePalette,
-  renderFace,
-  SIZE,
-} from "./core/face.ts";
-import { LOOKS, type Look, modelOf } from "./core/looks.ts";
-import { type Bitmap, crop, dropAlpha } from "./core/raster.ts";
-import { type Font, labelGlyphs } from "./core/font.ts";
-import { type Die, type Glyphs, type Preset, preset } from "./core/strip.ts";
+import { type FaceInputs, grain, type Plane } from "./die/face.ts";
+import { LOOKS } from "./die/looks.ts";
+import type { Die, Glyphs } from "./die/strip.ts";
+import type { Bitmap } from "./image.ts";
 
 export const ROOT = join(import.meta.dir, "..");
 export const ASSETS = join(ROOT, "assets");
@@ -24,91 +12,86 @@ export async function readPng(path: string): Promise<Bitmap> {
   return decodePng(await Bun.file(path).bytes());
 }
 
-export async function readJpeg(path: string): Promise<Bitmap> {
-  return dropAlpha(decodePng(await new Bun.Image(path).png({ compressionLevel: 0 }).bytes()));
+/** A die as extraction lists it. */
+export interface ListedDie extends Die {
+  title: string;
+  ui_info: string;
 }
 
-export async function readDice(): Promise<Die[]> {
+export async function readDice(): Promise<ListedDie[]> {
   return Bun.file(join(ASSETS, "dice.json")).json();
+}
+
+/** A font as extraction writes it: outlines as SVG path data in `em` units, y down from the baseline. */
+export interface Font {
+  name: string;
+  style: string;
+  em: number;
+  ascent: number;
+  descent: number;
+  glyphs: Record<string, { advance: number; path: string }>;
 }
 
 export async function readFont(name: string): Promise<Font> {
   return Bun.file(join(ASSETS, "fonts", `${name}.json`)).json();
 }
 
-// The fonts descriptions are drawn in, the item panel's first.
-const LABEL_FONTS = ["Kingdom Light Regular", "Kingdom Come Regular"];
+/** The font the game's item panel is set in, which the labels are drawn in too. */
+export const LABEL_FONT = "Kingdom Light Regular";
+
+/** Characters of a font with their measures in ems. */
+export function glyphsOf(font: Font, characters: string): Glyphs {
+  const glyphs: Glyphs = {};
+  for (const c of characters) {
+    const glyph = font.glyphs[c];
+    if (!glyph) throw new Error(`${font.name} has no glyph for ${JSON.stringify(c)}`);
+    glyphs[c] = { advance: glyph.advance / font.em, path: glyph.path.replace(/-?\d+(\.\d+)?/g, (n) => String(Number(n) / font.em)) };
+  }
+  return glyphs;
+}
 
 export async function readLabelGlyphs(): Promise<Glyphs> {
-  return labelGlyphs(await Promise.all(LABEL_FONTS.map(readFont)));
+  return glyphsOf(await readFont(LABEL_FONT), "0123456789%");
 }
 
-/** The presets of presets.toml by name, in the file's order. A setting no preset has is an error. */
-export async function readPresets(): Promise<Record<string, Preset>> {
-  const tables = Bun.TOML.parse(await Bun.file(join(ROOT, "presets.toml")).text()) as Record<string, Record<string, unknown>>;
-  const known = new Set(Object.keys(preset({ label: "none" })));
-  const presets: Record<string, Preset> = {};
-  for (const [name, table] of Object.entries(tables)) {
-    const settings: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(table)) {
-      const setting = key.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase());
-      if (!known.has(setting)) throw new Error(`preset ${name} has an unknown setting ${key}`);
-      settings[setting] = value;
+// Material patches are stored per icon, a 128-pixel square for each of the game's face values in a row.
+// The three bone dice with a devil's head differ only in colour and share theirs.
+const PATCHES: Record<string, string> = { dieTeeth_a: "dieTeeth", dieTeeth_b: "dieTeeth", dieTeeth_c: "dieTeeth" };
+const PATCH = 128;
+// How many pixels of the game's the ends of a carving's stored range of distances stand for.
+const CARVING_REACH = 8;
+
+const loaded = new Map<string, Promise<unknown>>();
+function once<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (!loaded.has(key)) loaded.set(key, load());
+  return loaded.get(key) as Promise<T>;
+}
+
+function plane(image: Bitmap, value: (byte: number) => number): Plane {
+  return { size: image.width, channels: image.channels, data: Float32Array.from(image.data, value) };
+}
+
+/** What one face of the die an icon shows is drawn from. */
+export function faceInputs(icon: string, value: number): Promise<FaceInputs> {
+  return once(`${icon} ${value}`, async () => {
+    const look = LOOKS[icon];
+    if (!look) throw new Error(`${icon} has no look in looks.ts`);
+    const patches = await once(`patches ${icon}`, () => readPng(join(ASSETS, "patches", `${PATCHES[icon] ?? icon}.png`)));
+    if ((value + 1) * PATCH > patches.width) throw new Error(`${icon} has no material patch for face ${value}`);
+    const rgb = new Uint8Array(PATCH * PATCH * 3);
+    for (let y = 0; y < PATCH; y++) {
+      const from = (y * patches.width + value * PATCH) * patches.channels;
+      rgb.set(patches.data.subarray(from, from + PATCH * 3), y * PATCH * 3);
     }
-    if (typeof settings.label !== "string") throw new Error(`preset ${name} has no label`);
-    presets[name] = preset(settings as Partial<Preset> & Pick<Preset, "label">);
-  }
-  return presets;
+    const art = look.art?.[value];
+    if (!art) return { grain: grain(rgb, PATCH) };
+    const image = await once(`art ${art.image}`, () => readPng(join(ASSETS, "art", `${art.image}.png`)));
+    const decode = art.as === "carving" ? (byte: number) => ((byte - 128) * CARVING_REACH) / 127 : (byte: number) => byte / 255;
+    return { grain: grain(rgb, PATCH), art: plane(image, decode) };
+  });
 }
 
-/** Loads what faces are drawn from out of assets/, each file once. */
-export class Art {
-  private readonly cache = new Map<string, Promise<unknown>>();
-
-  private once<T>(key: string, load: () => Promise<T>): Promise<T> {
-    if (!this.cache.has(key)) this.cache.set(key, load());
-    return this.cache.get(key) as Promise<T>;
-  }
-
-  material(name: string): Promise<Bitmap> {
-    return this.once(`material ${name}`, () => readJpeg(join(ASSETS, "materials", `${name}.jpg`)));
-  }
-
-  icon(icon: string): Promise<Bitmap> {
-    return this.once(`icon ${icon}`, () => readPng(join(ASSETS, "icons", `${icon}.png`)));
-  }
-
-  /** The six sides of a model's texture. */
-  sides(model: string): Promise<Bitmap[]> {
-    return this.once(`sides ${model}`, async () => {
-      const strip = dropAlpha(await readPng(join(ASSETS, "textures", `${model}.png`)));
-      return Array.from({ length: 6 }, (_, i) => crop(strip, i * SIZE, 0, SIZE, SIZE));
-    });
-  }
-
-  devil(): Promise<Bitmap> {
-    return this.once("devil", async () => devilMask(await readPng(join(ASSETS, "dice_sides.png"))));
-  }
-
-  patch(look: Look, value: number): Promise<MaterialPatch> {
-    const grain = keepsGrain(look);
-    const seed = faceSeed(look, value);
-    return this.once(`patch ${look.material} ${seed} ${grain}`, async () => materialPatch(await this.material(look.material), seed, grain));
-  }
-
-  /** What one face of the die an icon shows is drawn from. */
-  async sources(icon: string, value: number, look: Look = LOOKS[modelOf(icon)]): Promise<FaceSources> {
-    const [patch, shown, sides, devil] = await Promise.all([
-      this.patch(look, value),
-      this.icon(icon),
-      this.sides(modelOf(icon)),
-      this.devil(),
-    ]);
-    const palette = await this.once(`palette ${icon}`, async () => measurePalette(shown));
-    return { patch, palette, sides, devil };
-  }
-
-  face(icon: string, value: number): Promise<Face> {
-    return this.once(`face ${icon} ${value}`, async () => renderFace(LOOKS[modelOf(icon)], value, await this.sources(icon, value)));
-  }
+/** What each of a die's six faces is drawn from. */
+export function inputsFor(die: Die): Promise<FaceInputs[]> {
+  return Promise.all(die.values.map((value) => faceInputs(die.icon, value)));
 }

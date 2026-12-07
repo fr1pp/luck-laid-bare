@@ -1,4 +1,4 @@
-import { type Bitmap, bitmap } from "../core/raster.ts";
+import { type Bitmap, bitmap } from "../image.ts";
 
 const MAGIC = 0x20534444;
 const HEADER = 128;

@@ -44,14 +44,14 @@ Everything is built from the game files with [Bun](https://bun.com) and [just](h
 
 | Recipe | Does |
 | --- | --- |
-| `just extract` | Reads the dice, icons, textures and fonts from the installed game (`KCD2` in `.env`) into `assets/` |
+| `just extract` | Reads the dice, their descriptions and icons, and the fonts the mod draws in, from the installed game (`KCD2` in `.env`) into `assets/` |
 | `just build` | Renders every preset and packs one mod per preset into `dist/` |
 | `just media` | Renders the images on this page and the Nexus gallery |
-| `just web` | Bundles the renderer for browsers into `dist/web/`, with what each die is drawn from |
 | `just check` | Type-checks, lints and runs the tests |
+| `just golden` | Accepts the dice as now drawn as the reference the tests compare against |
 
-The renderer in `src/core/` is plain TypeScript over typed arrays. It reads no files and uses nothing of Bun's, so it draws the same dice in a browser.
+The renderer in `src/die/` is plain TypeScript with no dependencies. It reads no files and uses nothing of Bun's, so it draws the same dice in a browser. A die is a height map, lit once: its outline, pips and carvings are shapes measured by distance, and how it looks is plain data in `looks.ts`, with what each material is like to cut and to light beside it in `look.ts`.
 
-Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
+Two folders in `assets/` are prepared by hand and not extracted. `patches/` holds each die's squares of surface texture, cut from [ambientCG](https://ambientcg.com) photographs (CC0). `art/` holds the faces that show artwork: the devil's head as a distance field made from the game's own symbol, and the skull and the joker taken from the game's dice.
 
 Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to [Warhorse Studios](https://warhorsestudios.cz/en).

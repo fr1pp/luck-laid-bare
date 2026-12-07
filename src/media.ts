@@ -1,14 +1,15 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { Art, ASSETS, ROOT, readDice, readFont, readLabelGlyphs, readPng, readPresets } from "./assets.ts";
+import { ASSETS, faceInputs, type Font, type ListedDie, ROOT, readDice, readFont, readLabelGlyphs, readPng } from "./assets.ts";
 import { DIST, renderDie } from "./build.ts";
+import { composite, drawText, halo, inkBox, type Rgb, resized, setText } from "./canvas.ts";
 import { encodePng } from "./codecs/png.ts";
 import { encodeAnimatedWebp } from "./codecs/webp.ts";
-import { type Rgb, toLab } from "./core/colour.ts";
-import { advance, type Font, outlines } from "./core/font.ts";
-import { Random } from "./core/random.ts";
-import { type Bitmap, bitmap, blur, channel, crop, dilate, dropAlpha, resizeRgba, rint, toByte } from "./core/raster.ts";
-import { type Contour, coverage, type Die, type Glyphs, type Layout, layout, type Preset, preset, renderStrip } from "./core/strip.ts";
+import { toLab } from "./die/colour.ts";
+import { LOOKS } from "./die/looks.ts";
+import { stream } from "./die/noise.ts";
+import { drawStrip, type Glyphs, geometry, PRESETS, type Preset } from "./die/strip.ts";
+import { type Bitmap, bitmap, crop, dropAlpha } from "./image.ts";
 
 const MEDIA = join(ROOT, "media");
 const GALLERY = join(DIST, "gallery");
@@ -58,7 +59,7 @@ const SHOWCASE: [die: string, side: number][] = [
 
 function background(width = W, height = H, dither = false): Bitmap {
   const out = bitmap(width, height, 4);
-  const rng = new Random(0);
+  const next = stream(0);
   const centre = [6, 15, 27];
   const rim = [0, 1, 4];
   for (let y = 0; y < height; y++) {
@@ -66,77 +67,11 @@ function background(width = W, height = H, dither = false): Bitmap {
       const t = Math.min(Math.max(Math.hypot((x - width / 2) / (width / 2), (y - height * 0.55) / (height / 2)) / 1.2, 0), 1);
       const at = (y * width + x) * 4;
       // Noise under a level's step, so the dark gradient doesn't band.
-      for (let k = 0; k < 3; k++) out.data[at + k] = Math.trunc(centre[k] * (1 - t) + rim[k] * t + (dither ? rng.random() : 0));
+      for (let k = 0; k < 3; k++) out.data[at + k] = Math.trunc(centre[k] * (1 - t) + rim[k] * t + (dither ? next() : 0));
       out.data[at + 3] = 255;
     }
   }
   return out;
-}
-
-// Lays an image or a flat colour over another image, by the top layer's alpha times `opacity`.
-function composite(onto: Bitmap, top: Bitmap | Rgb, left = 0, top0 = 0, alpha?: Float64Array): void {
-  const flat = Array.isArray(top);
-  const width = flat ? onto.width : (top as Bitmap).width;
-  const height = flat ? onto.height : (top as Bitmap).height;
-  const data = flat ? null : (top as Bitmap).data;
-  for (let y = Math.max(0, -top0); y < Math.min(height, onto.height - top0); y++) {
-    for (let x = Math.max(0, -left); x < Math.min(width, onto.width - left); x++) {
-      const from = (y * width + x) * 4;
-      const to = ((y + top0) * onto.width + x + left) * 4;
-      const a = alpha ? alpha[y * width + x] : (data as Uint8Array)[from + 3] / 255;
-      if (a === 0) continue;
-      const under = (onto.data[to + 3] / 255) * (1 - a);
-      const out = a + under;
-      for (let k = 0; k < 3; k++) {
-        const colour = flat ? (top as Rgb)[k] : (data as Uint8Array)[from + k];
-        onto.data[to + k] = toByte((colour * a + onto.data[to + k] * under) / out);
-      }
-      onto.data[to + 3] = toByte(out * 255);
-    }
-  }
-}
-
-// The box of the pixels that aren't clear: [left, top, right, bottom), or null if none.
-function inkBox(alpha: ArrayLike<number>, width: number, height: number, stride = 1, at = 0): [number, number, number, number] | null {
-  let [left, top, right, bottom] = [width, height, 0, 0];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (!alpha[(y * width + x) * stride + at]) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x + 1);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y + 1);
-    }
-  }
-  return right ? [left, top, right, bottom] : null;
-}
-
-interface Text {
-  /** In pixels from the start of the baseline, y down. */
-  contours: Contour[];
-  width: number;
-}
-
-// A line of text set at a pixel size.
-function setText(font: Font, text: string, size: number): Text {
-  const contours: Contour[] = [];
-  let x = 0;
-  for (const char of text) {
-    for (const contour of outlines(font, char)) contours.push(contour.map((v, i) => (i % 2 ? v * size : x + v * size)));
-    x += advance(font, char) * size;
-  }
-  return { contours, width: x };
-}
-
-// How far above the baseline the text's ink reaches, in whole pixels.
-function inkAscent(text: Text): number {
-  let top = 0;
-  for (const contour of text.contours) for (let i = 1; i < contour.length; i += 2) top = Math.min(top, contour[i]);
-  return Math.ceil(-top);
-}
-
-function drawText(onto: Bitmap, text: Text, x: number, baseline: number, fill: Rgb): void {
-  composite(onto, fill, 0, 0, coverage(text.contours, x, baseline, onto.width, onto.height));
 }
 
 function lettering(font: Font, text: string, size: number, fill: Rgb): Bitmap {
@@ -144,61 +79,44 @@ function lettering(font: Font, text: string, size: number, fill: Rgb): Bitmap {
   const pad = 4 * zoom;
   const stroke = (size > 60 ? 2 : 1) * zoom;
   const set = setText(font, text, size * zoom);
-  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const contour of set.contours) {
-    for (let i = 0; i < contour.length; i += 2) {
-      left = Math.min(left, contour[i]);
-      right = Math.max(right, contour[i]);
-      top = Math.min(top, contour[i + 1]);
-      bottom = Math.max(bottom, contour[i + 1]);
-    }
-  }
   // Trimmed to the ink sideways so headings line up with the text's left edge.
-  const x = stroke - Math.floor(left);
-  const baseline = pad + stroke - Math.floor(top);
-  const out = bitmap(x + Math.ceil(right) + stroke, baseline + Math.ceil(bottom) + stroke + pad, 4);
-  composite(out, BRONZE, 0, 0, coverage(set.contours, x, baseline, out.width, out.height, stroke));
+  const x = stroke - Math.floor(set.box[0]);
+  const baseline = pad + stroke - Math.floor(set.box[1]);
+  const out = bitmap(x + Math.ceil(set.box[2]) + stroke, baseline + Math.ceil(set.box[3]) + stroke + pad, 4);
+  drawText(out, set, x, baseline, BRONZE, stroke);
   drawText(out, set, x, baseline, fill);
   return out;
 }
 
-function padded(image: Bitmap, pad: number): Bitmap {
-  const out = bitmap(image.width + 2 * pad, image.height + 2 * pad, 4);
-  composite(out, image, pad, pad);
-  return out;
-}
-
-async function pagePreview(art: Art, die: Die, p: Preset, at: Layout, glyphs: Glyphs): Promise<Bitmap> {
-  // The page's previews get a faint dark edge and halo, unseen on dark pages but enough to carry them on light ones.
-  const image = padded(await renderDie(art, die, { ...p, outline: 1.0, outlineOpacity: 0.45 }, at, glyphs, PREVIEW_ZOOM), 8 * PREVIEW_ZOOM);
-  const halo = blur(dilate(channel(image, 3), 2 * PREVIEW_ZOOM + 1), 2.5 * PREVIEW_ZOOM);
-  const shade = bitmap(image.width, image.height, 4);
-  for (let i = 0; i < halo.data.length; i++) shade.data.set([...SHADE, rint(halo.data[i] * 0.55)], i * 4);
-  composite(shade, image);
-  return shade;
+async function pagePreview(die: ListedDie, preset: Preset, glyphs: Glyphs): Promise<Bitmap> {
+  const pad = 8 * PREVIEW_ZOOM;
+  const strip = await renderDie(die, preset, glyphs, PREVIEW_ZOOM);
+  const image = bitmap(strip.width + 2 * pad, strip.height + 2 * pad, 4);
+  composite(image, strip, pad, pad);
+  // The page's previews get a dark edge and a faint halo, unseen on dark pages but enough to carry them on light ones.
+  return halo(halo(image, 1.5 * PREVIEW_ZOOM, SHADE, 0.7), 4.5 * PREVIEW_ZOOM, SHADE, 0.5);
 }
 
 function cropToInk(image: Bitmap): Bitmap {
-  const ink = inkBox(image.data, image.width, image.height, 4, 3);
-  if (!ink) throw new Error("nothing was drawn");
-  return crop(image, ink[0], ink[1], ink[2] - ink[0], ink[3] - ink[1]);
+  const [left, top, right, bottom] = inkBox(image);
+  return crop(image, left, top, right - left, bottom - top);
 }
 
 function mainImage(faces: Bitmap, title: Font): Bitmap {
   const image = background();
   const text = setText(title, "Luck Laid Bare", 175);
-  const ascent = inkAscent(text);
+  const ascent = Math.ceil(-text.box[1]);
   const baseline = Math.floor((H - (ascent + 130 + faces.height)) / 2) + ascent;
   drawText(image, text, W / 2 - text.width / 2, baseline, GOLD);
   composite(image, faces, Math.floor((W - faces.width) / 2), baseline + 130);
   return image;
 }
 
-function card(die: Die, faces: Bitmap, margin: number, icon: Bitmap, title: Font, italic: Font): Bitmap {
+function card(die: ListedDie, faces: Bitmap, margin: number, icon: Bitmap, title: Font, italic: Font): Bitmap {
   const image = background();
   const left = Math.floor((W - faces.width) / 2) + margin;
   const top = Math.floor((H - (230 + 120 + faces.height - margin)) / 2);
-  composite(image, resizeRgba(icon, 200, 200, "lanczos"), left, top + 15);
+  composite(image, resized(icon, 200, 200), left, top + 15);
   drawText(image, setText(title, die.title, 100), left + 230, top + 105, GOLD);
   drawText(image, setText(italic, "Dice", 70), left + 233, top + 200, WHITE);
   composite(image, faces, left - margin, top + 350 - margin);
@@ -217,7 +135,7 @@ function colourTour(images: Bitmap[]): number[] {
       values.sort((a, b) => a - b);
       return (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2;
     });
-    return toLab(median);
+    return toLab(median[0] / 255, median[1] / 255, median[2] / 255);
   });
   const gap = (a: number, b: number) => Math.hypot(labs[a][0] - labs[b][0], labs[a][1] - labs[b][1], labs[a][2] - labs[b][2]);
   const tour = [0];
@@ -261,13 +179,13 @@ function crossfade(a: Bitmap, b: Bitmap, t: number): Bitmap {
   return out;
 }
 
+const UNLABELLED: Preset = { label: "none", shrink: 0, glow: false, greyZero: false };
+
 // Every distinct die, one after another, as an animation. Returns its width.
-async function flipbook(art: Art, dice: Die[], glyphs: Glyphs): Promise<number> {
-  const p = preset({ label: "none", glow: false, greyZero: false });
-  const at = layout(dice, p, glyphs);
+async function flipbook(dice: ListedDie[], glyphs: Glyphs): Promise<number> {
   const looks = new Map<string, Bitmap>();
   for (const die of dice) {
-    const image = await renderDie(art, die, p, at, glyphs, FLIPBOOK_SCALE * FLIPBOOK_ZOOM);
+    const image = await renderDie(die, UNLABELLED, glyphs, FLIPBOOK_SCALE * FLIPBOOK_ZOOM);
     const key = Bun.hash(image.data).toString();
     if (!looks.has(key)) looks.set(key, image);
   }
@@ -303,10 +221,9 @@ async function showAtSize(documents: string[], widths: Map<string, number>): Pro
 }
 
 async function main(): Promise<void> {
-  const [dice, presets, glyphs] = await Promise.all([readDice(), readPresets(), readLabelGlyphs()]);
+  const [dice, glyphs] = await Promise.all([readDice(), readLabelGlyphs()]);
   const [title, italic, regular] = await Promise.all([TITLE_FONT, ITALIC_FONT, REGULAR_FONT].map(readFont));
   const fonts: Record<string, Font> = { [TITLE_FONT]: title, [ITALIC_FONT]: italic, [REGULAR_FONT]: regular };
-  const art = new Art();
   const named = (name: string) => {
     const die = dice.find((d) => d.name === name);
     if (!die) throw new Error(`no die is named ${name}`);
@@ -317,37 +234,37 @@ async function main(): Promise<void> {
   const widths = new Map<string, number>();
   const save = async (name: string, image: Bitmap, zoom: number) => {
     await Bun.write(join(MEDIA, `${name}.png`), encodePng(image));
-    widths.set(`${name}.png`, rint(image.width / zoom));
+    widths.set(`${name}.png`, Math.round(image.width / zoom));
   };
-  for (const [name, p] of Object.entries(presets)) {
-    await save(name, await pagePreview(art, named(PREVIEW_DIE), p, layout(dice, p, glyphs), glyphs), PREVIEW_ZOOM);
-  }
-  widths.set("flipbook.webp", rint((await flipbook(art, dice, glyphs)) / FLIPBOOK_ZOOM));
+  for (const [name, preset] of Object.entries(PRESETS))
+    await save(name, await pagePreview(named(PREVIEW_DIE), preset, glyphs), PREVIEW_ZOOM);
+  widths.set("flipbook.webp", Math.round((await flipbook(dice, glyphs)) / FLIPBOOK_ZOOM));
   for (const [name, [text, font, size, fill]] of Object.entries(LETTERING))
     await save(name, lettering(fonts[font], text, size, fill), LETTERING_ZOOM);
   await showAtSize([join(ROOT, "README.md"), join(ROOT, "description.bbcode")], widths);
   await Bun.write(join(DIST, "banner.png"), encodePng(dropAlpha(background(1300, 372, true))));
 
-  const p = presets.percentages;
-  const at = layout(dice, p, glyphs);
   const slots = await Promise.all(
-    SHOWCASE.map(async ([name, side]) => ({ die: named(name), side, face: await art.face(named(name).icon, named(name).values[side]) })),
+    SHOWCASE.map(async ([name, side]) => {
+      const die = named(name);
+      return { die, side, look: LOOKS[die.icon], inputs: await faceInputs(die.icon, die.values[side]) };
+    }),
   );
-  const faces = cropToInk(renderStrip(slots, { ...p, glow: false }, at, glyphs, 3.0));
+  const faces = cropToInk(drawStrip(slots, { ...PRESETS.percentages, glow: false }, glyphs, 3.0));
   await Bun.write(join(GALLERY, "00_main.png"), encodePng(dropAlpha(mainImage(faces, title))));
-  const layouts = Object.values(presets).map((each) => ({ preset: each, at: layout(dice, each, glyphs) }));
+  const presets: Preset[] = Object.values(PRESETS);
   const showcased = SHOWCASE.map(([name]) => named(name));
   let turn = 0;
   let n = 0;
   for (const die of [...showcased, ...dice.filter((d) => !showcased.includes(d))]) {
     // A fair die drawn without labels shows six identical faces, so it takes the next preset that has them.
-    while (new Set(die.weights).size === 1 && layouts[turn % layouts.length].preset.label === "none") turn++;
-    const chosen = layouts[turn % layouts.length];
+    while (new Set(die.weights).size === 1 && presets[turn % presets.length].label === "none") turn++;
+    const preset = presets[turn % presets.length];
     // The whole strip, glow margins included, so every card lays out the same.
     const scale = 3.6;
-    const strip = await renderDie(art, die, chosen.preset, chosen.at, glyphs, scale);
+    const strip = await renderDie(die, preset, glyphs, scale);
     const icon = await readPng(join(ASSETS, "icons", `${die.icon}.png`));
-    const image = card(die, strip, rint(chosen.at.top * scale), icon, title, italic);
+    const image = card(die, strip, Math.round(geometry(preset).margin * scale), icon, title, italic);
     await Bun.write(join(GALLERY, `${String(++n).padStart(2, "0")}_${die.name}.png`), encodePng(dropAlpha(image)));
     turn++;
   }

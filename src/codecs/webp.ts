@@ -1,4 +1,4 @@
-import type { Bitmap } from "../core/raster.ts";
+import type { Bitmap } from "../image.ts";
 import { encodePng } from "./png.ts";
 
 function chunk(type: string, body: Uint8Array): Uint8Array {

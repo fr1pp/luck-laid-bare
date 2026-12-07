@@ -11,11 +11,36 @@ const BOTTOM = 59.5;
 const PITCH = 14.75;
 const GRID: readonly (readonly [number, number])[][] = [
   [[0, 0]],
-  [[-1, -1], [1, 1]],
-  [[-1, -1], [0, 0], [1, 1]],
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-  [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
-  [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+  [
+    [-1, -1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [1, 1],
+  ],
 ];
 const LIGHT = [-0.45, -0.55, 0.7].map((v) => v / Math.hypot(0.45, 0.55, 0.7));
 const SHADE = 0.7;
@@ -269,7 +294,9 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     let l = underL + GRAIN_LIMIT * Math.tanh((detail * surface.contrast) / GRAIN_LIMIT);
     let a = underA + sample(inputs.grain, 1, u, v) * surface.tint;
     let b = underB + sample(inputs.grain, 2, u, v) * surface.tint;
-    const gleam = tool.sheen ? 1 + (0.22 * (1 - (u + v) / 2) + 0.12 * Math.exp(-((u - 0.32) ** 2 + (v - 0.3) ** 2) / 0.035) - 0.14) * tool.sheen : 1;
+    const gleam = tool.sheen
+      ? 1 + (0.22 * (1 - (u + v) / 2) + 0.12 * Math.exp(-((u - 0.32) ** 2 + (v - 0.3) ** 2) / 0.035) - 0.14) * tool.sheen
+      : 1;
     if (surface.effect === "nacre") {
       const t = (u + v) / 2;
       a += (NACRE[0] * (1 - t) + NACRE[2] * t - body[1]) * (1 - coat);
@@ -318,7 +345,8 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       if (shade((px + 0.5) / scale, (py + 0.5) / scale)) {
         pixel.fill(0);
         taken = 0;
-        for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++, taken++) shade((px + sx / 2 + 0.25) / scale, (py + sy / 2 + 0.25) / scale);
+        for (let sy = 0; sy < 2; sy++)
+          for (let sx = 0; sx < 2; sx++, taken++) shade((px + sx / 2 + 0.25) / scale, (py + sy / 2 + 0.25) / scale);
       }
       const i = (py * size + px) * 4;
       if (pixel[3] > 0) {
