@@ -8,6 +8,8 @@ import { ZipReader } from "./codecs/zip.ts";
 import { LOOKS } from "./die/looks.ts";
 
 const FONTS = "Libs/UI/gfxfontlib_glyphs.gfx";
+// The fonts the mod draws in: the item panel's, for the labels, and those the mod page's images are lettered in.
+const FONTS_USED = ["Kingdom Light Regular", "Kingdom Come Display Md Display", "Kingdom Come Regular", "Kingdom Come Regular Italic"];
 const ICON = (icon: string) => `Libs/UI/Textures/Icons/Items/${icon}_icon.dds`;
 interface Element {
   name: string;
@@ -153,10 +155,17 @@ async function main(): Promise<void> {
   for (const pak of paks) descriptions[pak] = await readDescriptions(join(localization, pak), keys);
   await Bun.write(join(ASSETS, "descriptions.json"), json(descriptions));
 
+  // Of each font, only what the mod can be asked to write: plain Latin text and the dice's titles.
+  const written = new Set(listed.flatMap((die) => [...die.title]));
+  const missing = new Set(FONTS_USED);
   for (const font of swfFonts(await ui.read(FONTS))) {
     const style = font.style === "normal" ? "" : font.style.replace(/\b\w/g, (c) => c.toUpperCase());
-    await Bun.write(join(ASSETS, "fonts", `${[font.name, style].filter(Boolean).join(" ")}.json`), json(font));
+    const name = [font.name, style].filter(Boolean).join(" ");
+    if (!missing.delete(name)) continue;
+    const glyphs = Object.fromEntries(Object.entries(font.glyphs).filter(([c]) => (c >= " " && c <= "~") || written.has(c)));
+    await Bun.write(join(ASSETS, "fonts", `${name}.json`), json({ ...font, glyphs }));
   }
+  if (missing.size) throw new Error(`the game's font library has no ${[...missing].join(" or ")}`);
   console.log(`${dice.length} dice, ${paks.length} languages, from ${version.branch} assembly ${version.assembly}`);
 }
 
