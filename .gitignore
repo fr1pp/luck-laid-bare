@@ -2,3 +2,5 @@
 dist/
 previews/
 node_modules/
+assets/*
+!assets/materials/
