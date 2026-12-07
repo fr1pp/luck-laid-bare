@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { ART, carving, inked } from "../src/art.ts";
 import { bitmap } from "../src/image.ts";
-import { PATCH, patches } from "../src/patches.ts";
-import { CARVING_REACH } from "../src/render/index.ts";
+import { SWATCH, swatches } from "../src/swatches.ts";
+import { CARVING_REACH } from "../src/render/inputs.ts";
 
 // A flat grey photograph with one dark speck in every 40 pixels each way.
 function photo(side: number) {
@@ -13,17 +13,17 @@ function photo(side: number) {
   return out;
 }
 
-test("a die gets a patch for each face, the same each time, with the specks taken out", () => {
-  const cut = patches(photo(600), false, "die_a", 7);
+test("a die gets a swatch for each face, the same each time, with the specks taken out", () => {
+  const cut = swatches(photo(600), false, "die_a", 7);
   expect(cut).toHaveLength(7);
-  expect([cut[0].width, cut[0].height, cut[0].channels]).toEqual([PATCH, PATCH, 3]);
-  expect(patches(photo(600), false, "die_a", 7)[3].data).toEqual(cut[3].data);
-  expect(patches(photo(600), false, "die_b", 1)[0].data).not.toEqual(cut[0].data);
+  expect([cut[0].width, cut[0].height, cut[0].channels]).toEqual([SWATCH, SWATCH, 3]);
+  expect(swatches(photo(600), false, "die_a", 7)[3].data).toEqual(cut[3].data);
+  expect(swatches(photo(600), false, "die_b", 1)[0].data).not.toEqual(cut[0].data);
   expect(Math.min(...cut[0].data)).toBeGreaterThan(120);
 });
 
 test("a grained material keeps what a speck would lose", () => {
-  expect(Math.min(...patches(photo(600), true, "die_a", 1)[0].data)).toBeLessThan(120);
+  expect(Math.min(...swatches(photo(600), true, "die_a", 1)[0].data)).toBeLessThan(120);
 });
 
 test("clear pixels of a texture's side are not ink, and dark ones are", () => {

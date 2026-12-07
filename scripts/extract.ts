@@ -11,7 +11,7 @@ import {
   saveDice,
   saveFont,
   saveIcon,
-  savePatches,
+  saveSwatches,
   saveVersion,
 } from "../src/assets.ts";
 import { faceBoxes } from "../src/codecs/cgf.ts";
@@ -19,8 +19,8 @@ import { decodeDds, decodeTexture } from "../src/codecs/dds.ts";
 import { Paks } from "../src/codecs/pak.ts";
 import { swfFonts } from "../src/codecs/swf.ts";
 import { type Bitmap, bitmap, crop, dropAlpha, shrunk } from "../src/image.ts";
-import { patches } from "../src/patches.ts";
-import { LOOKS } from "../src/render/index.ts";
+import { swatches } from "../src/swatches.ts";
+import { LOOKS } from "../src/render/looks.ts";
 import { type GameDie, readDescriptions, readDice } from "../src/tables.ts";
 
 const FONTS = "Libs/UI/gfxfontlib_glyphs.gfx";
@@ -112,7 +112,7 @@ await saveDescriptions(descriptions);
 for (const icon of new Set(dice.map((die) => die.icon))) {
   const { photo, material } = LOOKS[icon].surface;
   const faces = 1 + Math.max(...dice.filter((die) => die.icon === icon).flatMap((die) => die.values));
-  await savePatches(icon, patches(await readPhoto(photo), material === "wood", icon, faces));
+  await saveSwatches(icon, swatches(await readPhoto(photo), material === "wood", icon, faces));
 }
 
 // The faces that show artwork, each from where the game keeps it.

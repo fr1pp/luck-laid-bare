@@ -6,7 +6,10 @@ import { encodePng } from "../src/codecs/png.ts";
 import { encodeAnimatedWebp } from "../src/codecs/webp.ts";
 import { type ListedDie, renderDie, renderSides } from "../src/dice.ts";
 import { type Bitmap, bitmap, crop, dropAlpha } from "../src/image.ts";
-import { type Font, geometry, PRESETS, type Preset, setText, stream, toLab } from "../src/render/index.ts";
+import { toLab } from "../src/render/colour.ts";
+import { stream } from "../src/render/noise.ts";
+import { geometry, PRESETS, type Preset } from "../src/render/strip.ts";
+import { type Font, setText } from "../src/render/text.ts";
 
 const MEDIA = join(ROOT, "media");
 const DIST = join(ROOT, "dist");

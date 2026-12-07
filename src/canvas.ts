@@ -1,5 +1,5 @@
 import { type Bitmap, bitmap } from "./image.ts";
-import type { Text } from "./render/index.ts";
+import type { Text } from "./render/text.ts";
 
 export type Rgb = readonly [number, number, number];
 

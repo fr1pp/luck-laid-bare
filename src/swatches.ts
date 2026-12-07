@@ -1,9 +1,9 @@
-import { stream } from "./render/index.ts";
+import { stream } from "./render/noise.ts";
 import { type Bitmap, bitmap, crop, shrunk } from "./image.ts";
 
-/** The side of a patch. */
-export const PATCH = 128;
-// The side of the square of photograph a patch is cut from.
+/** The side of a swatch. */
+export const SWATCH = 128;
+// The side of the square of photograph a swatch is cut from.
 const CUT = 320;
 // A speck is anything this far, of 255, from what surrounds it.
 const SPECK = 12;
@@ -32,18 +32,18 @@ function surroundings(image: Bitmap, reach: number): Bitmap {
 }
 
 // A square of a photograph for one face, cut at a place the seed chooses.
-function patch(photo: Bitmap, grained: boolean, seed: number): Bitmap {
+function swatch(photo: Bitmap, grained: boolean, seed: number): Bitmap {
   const next = stream(seed);
   const cut = crop(photo, Math.floor(next() * (photo.width - CUT)), Math.floor(next() * (photo.height - CUT)), CUT, CUT);
-  const small = shrunk(cut, PATCH, PATCH);
+  const small = shrunk(cut, SWATCH, SWATCH);
   if (grained) return small;
   // What surrounds a pixel is judged at half the size, where it is much quicker to find.
-  const around = surroundings(shrunk(small, PATCH / 2, PATCH / 2), 4);
-  const out = bitmap(PATCH, PATCH, 3);
-  for (let y = 0; y < PATCH; y++) {
-    for (let x = 0; x < PATCH; x++) {
-      const at = (y * PATCH + x) * 3;
-      const from = ((y >> 1) * (PATCH / 2) + (x >> 1)) * 3;
+  const around = surroundings(shrunk(small, SWATCH / 2, SWATCH / 2), 4);
+  const out = bitmap(SWATCH, SWATCH, 3);
+  for (let y = 0; y < SWATCH; y++) {
+    for (let x = 0; x < SWATCH; x++) {
+      const at = (y * SWATCH + x) * 3;
+      const from = ((y >> 1) * (SWATCH / 2) + (x >> 1)) * 3;
       const apart = Math.max(...[0, 1, 2].map((k) => Math.abs(small.data[at + k] - around.data[from + k])));
       // Replaced by its surroundings by as much as it stands out past a speck's threshold.
       const speck = Math.min(1, Math.max(0, (apart - SPECK) / SPECK));
@@ -58,8 +58,8 @@ function patch(photo: Bitmap, grained: boolean, seed: number): Bitmap {
  * the game's values up to `faces`. The specks that would read as pips are taken out, unless the
  * material is `grained` and its streaks are its grain.
  */
-export function patches(photo: Bitmap, grained: boolean, icon: string, faces: number): Bitmap[] {
+export function swatches(photo: Bitmap, grained: boolean, icon: string, faces: number): Bitmap[] {
   let seed = 0x811c9dc5;
   for (let i = 0; i < icon.length; i++) seed = Math.imul(seed ^ icon.charCodeAt(i), 0x01000193);
-  return Array.from({ length: faces }, (_, value) => patch(photo, grained, (seed >>> 0) + value));
+  return Array.from({ length: faces }, (_, value) => swatch(photo, grained, (seed >>> 0) + value));
 }

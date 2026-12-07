@@ -49,10 +49,10 @@ function grounded(image: Pixels, colour: readonly [number, number, number]): Pla
  * for a face that shows artwork, the artwork's image. A carving's image holds distances from its
  * lines' edges, an inked face's how inked each point is, and a picture's is the picture itself.
  */
-export function faceInputs(look: Look, value: number, patch: Pixels, artwork?: Pixels): FaceInputs {
-  if (patch.width !== patch.height || patch.channels < 3) throw new Error("a material patch is a square of colour");
-  const rgb = patch.channels === 3 ? patch.data : plane(patch, 3, (byte) => byte).data;
-  const inputs: FaceInputs = { grain: grain(Uint8Array.from(rgb), patch.width) };
+export function faceInputs(look: Look, value: number, swatch: Pixels, artwork?: Pixels): FaceInputs {
+  if (swatch.width !== swatch.height || swatch.channels < 3) throw new Error("a material swatch is a square of colour");
+  const rgb = swatch.channels === 3 ? swatch.data : plane(swatch, 3, (byte) => byte).data;
+  const inputs: FaceInputs = { grain: grain(Uint8Array.from(rgb), swatch.width) };
   const art = look.art?.[value];
   if (!art) return inputs;
   if (!artwork) throw new Error(`face ${value} shows the ${art.image} and was given no image of it`);

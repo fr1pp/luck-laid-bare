@@ -3,11 +3,14 @@ import { join } from "node:path";
 import { decodePng, encodePng } from "./codecs/png.ts";
 import type { ListedDie } from "./dice.ts";
 import { type Bitmap, bitmap, crop, dropAlpha, paste } from "./image.ts";
-import { type FaceInputs, type Font, faceInputs, LOOKS } from "./render/index.ts";
+import type { FaceInputs } from "./render/face.ts";
+import { faceInputs } from "./render/inputs.ts";
+import { LOOKS } from "./render/looks.ts";
+import type { Font } from "./render/text.ts";
 
 export const ROOT = join(import.meta.dir, "..");
 const ASSETS = join(ROOT, "assets");
-const EXTRACTED = ["icons", "fonts", "art", "patches"];
+const EXTRACTED = ["icons", "fonts", "art", "swatches"];
 
 /** The font the game's item panel is set in, which the labels are drawn in too. */
 export const LABEL_FONT = "Kingdom Light Regular";
@@ -90,17 +93,17 @@ export async function readPhoto(name: string): Promise<Bitmap> {
   return dropAlpha(decodePng(await new Bun.Image(path).png({ compressionLevel: 0 }).bytes()));
 }
 
-/** Saves the patches of an icon's faces, one for each of the game's values from 0, in a row. */
-export async function savePatches(icon: string, squares: Bitmap[]): Promise<void> {
+/** Saves the swatches of an icon's faces, one for each of the game's values from 0, in a row. */
+export async function saveSwatches(icon: string, squares: Bitmap[]): Promise<void> {
   const side = squares[0].width;
   const row = bitmap(squares.length * side, side, 3);
   squares.forEach((square, value) => paste(row, square, value * side, 0));
-  await Bun.write(join(ASSETS, "patches", `${icon}.png`), encodePng(row));
+  await Bun.write(join(ASSETS, "swatches", `${icon}.png`), encodePng(row));
 }
 
-async function readPatch(icon: string, value: number): Promise<Bitmap> {
-  const row = await once(`patches ${icon}`, () => readImage("patches", `${icon}.png`));
-  if ((value + 1) * row.height > row.width) throw new Error(`${icon} has no material patch for face ${value}`);
+async function readSwatch(icon: string, value: number): Promise<Bitmap> {
+  const row = await once(`swatches ${icon}`, () => readImage("swatches", `${icon}.png`));
+  if ((value + 1) * row.height > row.width) throw new Error(`${icon} has no material swatch for face ${value}`);
   return crop(row, value * row.height, 0, row.height, row.height);
 }
 
@@ -125,6 +128,6 @@ export function loadInputs(icon: string, value: number): Promise<FaceInputs> {
     if (!look) throw new Error(`${icon} has no look in looks.ts`);
     const art = look.art?.[value];
     const artwork = art ? await once(`art ${art.image}`, () => readImage("art", `${art.image}.png`)) : undefined;
-    return faceInputs(look, value, await readPatch(icon, value), artwork);
+    return faceInputs(look, value, await readSwatch(icon, value), artwork);
   });
 }

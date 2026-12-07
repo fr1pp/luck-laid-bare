@@ -2,7 +2,7 @@ import { encodeDds } from "./codecs/dds.ts";
 import { zip } from "./codecs/zip.ts";
 import type { ListedDie } from "./dice.ts";
 import type { Bitmap } from "./image.ts";
-import { geometry, type Preset } from "./render/index.ts";
+import { geometry, type Preset } from "./render/strip.ts";
 
 export const MOD_ID = "LuckLaidBare";
 // Must equal the modid in mod.manifest: mod_order.txt lists mods by id, and some mod managers write folder names into it.

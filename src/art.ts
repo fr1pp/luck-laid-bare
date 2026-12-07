@@ -1,5 +1,6 @@
 import { type Bitmap, bitmap } from "./image.ts";
-import { CARVING_REACH, toLab } from "./render/index.ts";
+import { toLab } from "./render/colour.ts";
+import { CARVING_REACH } from "./render/inputs.ts";
 
 /** The side of the square images artwork is stored as. */
 export const ART = 128;

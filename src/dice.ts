@@ -1,6 +1,8 @@
 import { loadInputs } from "./assets.ts";
 import type { Bitmap } from "./image.ts";
-import { type Die, drawStrip, type Font, LOOKS, type Preset } from "./render/index.ts";
+import { LOOKS } from "./render/looks.ts";
+import { type Die, drawStrip, type Preset } from "./render/strip.ts";
+import type { Font } from "./render/text.ts";
 
 /** A die as extraction lists it. */
 export interface ListedDie extends Die {

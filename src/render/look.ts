@@ -14,7 +14,7 @@ export interface Look {
 
 export interface Surface {
   material: Material;
-  /** The photograph in `assets/materials/` the die's patches of surface are cut from. */
+  /** The photograph in `assets/materials/` the die's swatches of surface are cut from. */
   photo: string;
   colour: Lab;
   /** How much of the material's light and dark shows. */

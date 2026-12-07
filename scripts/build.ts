@@ -5,7 +5,7 @@ import { encodePng } from "../src/codecs/png.ts";
 import { renderDie } from "../src/dice.ts";
 import { type Bitmap, bitmap, paste } from "../src/image.ts";
 import { MOD_ID, modZip } from "../src/mod.ts";
-import { PRESETS } from "../src/render/index.ts";
+import { PRESETS } from "../src/render/strip.ts";
 
 const DIST = join(ROOT, "dist");
 const PREVIEWS = join(ROOT, "previews");

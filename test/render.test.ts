@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { LABEL_FONT, loadInputs, readDice, readFont } from "../src/assets.ts";
 import { renderDie } from "../src/dice.ts";
-import { CARVING_REACH, drawFace, faceInputs, faceSeed, geometry, LOOKS, odds, PRESETS, setText, toLab } from "../src/render/index.ts";
+import { toLab } from "../src/render/colour.ts";
+import { drawFace } from "../src/render/face.ts";
+import { CARVING_REACH, faceInputs } from "../src/render/inputs.ts";
+import { LOOKS } from "../src/render/looks.ts";
+import { faceSeed, geometry, odds, PRESETS } from "../src/render/strip.ts";
+import { setText } from "../src/render/text.ts";
 import { capsule, filled, outline, stroke } from "../src/render/shape.ts";
 
 const square = (side: number, channels: number, fill: number[]) => ({
@@ -38,19 +43,19 @@ test("a die's face has one seed, whichever die of that icon and wherever it is d
 });
 
 test("a face that shows artwork can't be prepared without its image", () => {
-  const patch = square(8, 3, [200, 200, 200]);
-  expect(() => faceInputs(LOOKS.dieSkull, 1, patch)).toThrow("skull");
-  expect(faceInputs(LOOKS.dieSkull, 0, patch).art).toBeUndefined();
+  const swatch = square(8, 3, [200, 200, 200]);
+  expect(() => faceInputs(LOOKS.dieSkull, 1, swatch)).toThrow("skull");
+  expect(faceInputs(LOOKS.dieSkull, 0, swatch).art).toBeUndefined();
 });
 
 test("a carving's image is read as distances, ink as a share, and a picture takes the die's colour for its ground", () => {
-  const patch = square(8, 3, [200, 200, 200]);
-  const carved = faceInputs(LOOKS.die_q_devil, 6, patch, square(4, 1, [255])).art;
+  const swatch = square(8, 3, [200, 200, 200]);
+  const carved = faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [255])).art;
   expect(carved?.data[0]).toBeCloseTo(CARVING_REACH);
-  expect(faceInputs(LOOKS.die_q_devil, 6, patch, square(4, 1, [128])).art?.data[0]).toBeCloseTo(0);
-  expect(faceInputs(LOOKS.dieSkull, 1, patch, square(4, 1, [255])).art?.data[0]).toBeCloseTo(1);
+  expect(faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [128])).art?.data[0]).toBeCloseTo(0);
+  expect(faceInputs(LOOKS.dieSkull, 1, swatch, square(4, 1, [255])).art?.data[0]).toBeCloseTo(1);
   // A picture of nothing but ground comes out the die's own colour, whatever colour it was.
-  const flat = faceInputs(LOOKS.die_balatro, 6, patch, square(10, 3, [10, 200, 10])).art;
+  const flat = faceInputs(LOOKS.die_balatro, 6, swatch, square(10, 3, [10, 200, 10])).art;
   expect(flat?.channels).toBe(3);
   const [r, g, b] = flat?.data ?? [];
   toLab(r, g, b).forEach((v, k) => expect(v).toBeCloseTo(LOOKS.die_balatro.surface.colour[k], 2));

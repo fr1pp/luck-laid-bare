@@ -5,7 +5,7 @@ import { ZipReader } from "../src/codecs/zip.ts";
 import type { ListedDie } from "../src/dice.ts";
 import { bitmap } from "../src/image.ts";
 import { modZip } from "../src/mod.ts";
-import { PRESETS } from "../src/render/index.ts";
+import { PRESETS } from "../src/render/strip.ts";
 
 async function unzip(bytes: Uint8Array, name: string): Promise<Map<string, Uint8Array>> {
   const path = join(ROOT, "dist", name);
