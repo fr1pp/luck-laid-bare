@@ -40,7 +40,7 @@ Delete the `luck_laid_bare` folder from `KingdomComeDeliverance2\Mods\`.
 Works with anything that doesn't change dice descriptions. Built for game version 1.5.
 
 <img src="media/source.png" width="109" alt="Source"><br>
-Everything is built from the game files with [Bun](https://bun.com). Run `bun install` once for Bun's type declarations; nothing else is installed.
+Everything is built from the game files with [Bun](https://bun.com).
 
 | Command | Does |
 | --- | --- |
@@ -49,8 +49,6 @@ Everything is built from the game files with [Bun](https://bun.com). Run `bun in
 | `bun run media` | Renders the images on this page and the Nexus gallery |
 | `bun run verify` | Type-checks, lints and runs the tests |
 
-The renderer in `src/die/` is plain TypeScript with no dependencies. It reads no files and uses nothing of Bun's, so it draws the same dice in a browser. A die is a height map, lit once: its outline, pips and carvings are shapes measured by distance, and how it looks is plain data in `looks.ts`, with what each material is like to cut and to light beside it in `look.ts`.
-
-Each die's surface texture is cut from an [ambientCG](https://ambientcg.com) photograph (CC0) in `assets/materials/`, the one folder of `assets/` that doesn't come from the game.
+Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
 
 Code is [MIT](LICENSE) licensed. The dice art, icons, fonts and data in `assets/` are extracted from Kingdom Come: Deliverance II and belong to [Warhorse Studios](https://warhorsestudios.cz/en).
