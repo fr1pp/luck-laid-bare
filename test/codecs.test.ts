@@ -5,8 +5,8 @@ import { decodePng, encodePng } from "../src/codecs/png.ts";
 import { swfFonts } from "../src/codecs/swf.ts";
 import { encodeAnimatedWebp } from "../src/codecs/webp.ts";
 import { ZipReader, zip } from "../src/codecs/zip.ts";
-import { Random } from "../src/core/random.ts";
-import { type Bitmap, bitmap } from "../src/core/raster.ts";
+import { Random } from "./random.ts";
+import { type Bitmap, bitmap } from "../src/image.ts";
 
 function speckled(width: number, height: number, channels: number): Bitmap {
   const rng = new Random(3);

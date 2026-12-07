@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { ASSETS, ROOT, readDice } from "../src/assets.ts";
+import { ASSETS, type ListedDie, ROOT, readDice } from "../src/assets.ts";
 import { modZip } from "../src/build.ts";
 import { ZipReader } from "../src/codecs/zip.ts";
-import { bitmap } from "../src/core/raster.ts";
-import type { Die } from "../src/core/strip.ts";
+import { PRESETS } from "../src/die/strip.ts";
+import { bitmap } from "../src/image.ts";
 
 async function unzip(bytes: Uint8Array, name: string): Promise<Map<string, Uint8Array>> {
   const path = join(ROOT, "dist", name);
@@ -22,16 +22,15 @@ interface Node {
 }
 
 test("a mod is a manifest, a pak of textures and a pak of descriptions per language", async () => {
-  const dice: Die[] = [
+  const dice: ListedDie[] = [
     { name: "a", title: "A", icon: "die_a", ui_info: "ui_in_a", values: [0, 1, 2, 3, 4, 5], weights: [1, 1, 1, 1, 1, 1] },
     { name: "b", title: "B", icon: "die_b", ui_info: "ui_in_b", values: [0, 1, 2, 3, 4, 5], weights: [1, 1, 1, 1, 1, 2] },
   ];
-  const at = { width: 461, height: 86, left: 11, top: 11, pitch: 75, hang: 15 };
   const image = bitmap(461, 86, 4);
   image.data.set([10, 20, 30, 40]);
   const languages = { "English_xml.pak": { ui_in_a: "Fish & <b>chips</b>", ui_in_b: "Plain" }, "Czech_xml.pak": { ui_in_a: "Ryba" } };
   const manifest = new TextEncoder().encode("<kcd_mod/>");
-  const mod = await unzip(modZip(dice, at, [image, image], languages, manifest), "test-mod.zip");
+  const mod = await unzip(modZip(dice, PRESETS.bars, [image, image], languages, manifest), "test-mod.zip");
   expect([...mod.keys()]).toEqual([
     "luck_laid_bare/mod.manifest",
     "luck_laid_bare/Data/lucklaidbare_textures.pak",
