@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { ASSETS, type ListedDie, ROOT, readDice } from "../src/assets.ts";
-import { modZip } from "../src/build.ts";
+import { ROOT, readDescriptions, readDice } from "../src/assets.ts";
 import { ZipReader } from "../src/codecs/zip.ts";
-import { PRESETS } from "../src/die/strip.ts";
+import type { ListedDie } from "../src/dice.ts";
 import { bitmap } from "../src/image.ts";
+import { modZip } from "../src/mod.ts";
+import { PRESETS } from "../src/render/index.ts";
 
 async function unzip(bytes: Uint8Array, name: string): Promise<Map<string, Uint8Array>> {
   const path = join(ROOT, "dist", name);
@@ -70,7 +71,7 @@ test("the mod's folder is named after the manifest's mod id", async () => {
 
 test("the extracted dice are whole: six sides, a title, a description in every language", async () => {
   const dice = await readDice();
-  const languages: Record<string, Record<string, string>> = await Bun.file(join(ASSETS, "descriptions.json")).json();
+  const languages = await readDescriptions();
   expect(dice.length).toBeGreaterThan(40);
   expect(new Set(dice.map((die) => die.ui_info)).size).toBe(dice.length);
   for (const die of dice) {

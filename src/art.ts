@@ -1,11 +1,8 @@
-import { toLab, toRgb } from "./die/colour.ts";
-import type { Lab } from "./die/look.ts";
-import { type Bitmap, bitmap, shrunk } from "./image.ts";
+import { type Bitmap, bitmap } from "./image.ts";
+import { CARVING_REACH, toLab } from "./render/index.ts";
 
 /** The side of the square images artwork is stored as. */
 export const ART = 128;
-/** How many of the game's pixels the ends of a stored carving's range of distances stand for. */
-export const CARVING_REACH = 8;
 
 function lightness(image: Bitmap): Float32Array {
   const out = new Float32Array(image.width * image.height);
@@ -76,53 +73,19 @@ export function carving(symbol: Bitmap): Bitmap {
   return out;
 }
 
-/** The marks inked on a side of a die's texture: how much darker than the clean surface each point is. */
+/**
+ * The marks inked on a side of a die's texture: how much darker than the clean surface each point
+ * is. Where the side is clear, having reached past its texture, there is no ink.
+ */
 export function inked(side: Bitmap): Bitmap {
   const light = lightness(side);
-  const clean = light.slice().sort()[(light.length * 3) >> 2];
+  const solid = (i: number) => (side.channels === 4 ? side.data[i * 4 + 3] / 255 : 1);
+  const whole = light.filter((_, i) => solid(i) === 1).sort();
+  const clean = whole[(whole.length * 3) >> 2];
   return bitmap(
     side.width,
     side.height,
     1,
-    Uint8Array.from(light, (l) => Math.round(255 * Math.min(1, Math.max(0, (clean - l - 0.14) * 4)))),
+    Uint8Array.from(light, (l, i) => Math.round(255 * solid(i) * Math.min(1, Math.max(0, (clean - l - 0.14) * 4)))),
   );
-}
-
-// A picture is set into the face with a border of the die's own surface left around it.
-const INSET = 98;
-const INSET_CORNER = 12;
-const INSET_EDGE = 3;
-
-/**
- * A side of a die's texture as a picture for a die of a colour: set into the middle of the face,
- * clear around its softened, rounded edge, and its ground, taken from around its own edge, shifted
- * to the die's colour.
- */
-export function picture(side: Bitmap, colour: Lab): Bitmap {
-  const fitted = shrunk(side, INSET, INSET);
-  const labs: [number, number, number][] = [];
-  const ring: number[][] = [[], [], []];
-  for (let i = 0; i < INSET * INSET; i++) {
-    const lab = toLab(fitted.data[i * 3] / 255, fitted.data[i * 3 + 1] / 255, fitted.data[i * 3 + 2] / 255);
-    labs.push(lab);
-    const x = i % INSET;
-    const y = Math.floor(i / INSET);
-    if (Math.min(x, y, INSET - 1 - x, INSET - 1 - y) < INSET * 0.1) for (let k = 0; k < 3; k++) ring[k].push(lab[k]);
-  }
-  const ground = ring.map((values) => values.sort((a, b) => a - b)[values.length >> 1]);
-  const out = bitmap(ART, ART, 4);
-  const start = (ART - INSET) / 2;
-  const rgb = [0, 0, 0];
-  labs.forEach((lab, i) => {
-    const x = i % INSET;
-    const y = Math.floor(i / INSET);
-    toRgb(Math.min(1, Math.max(0, lab[0] + colour[0] - ground[0])), lab[1] + colour[1] - ground[1], lab[2] + colour[2] - ground[2], rgb);
-    // How far inside the inset's rounded edge the pixel lies.
-    const qx = Math.abs(x + 0.5 - INSET / 2) - (INSET / 2 - INSET_CORNER);
-    const qy = Math.abs(y + 0.5 - INSET / 2) - (INSET / 2 - INSET_CORNER);
-    const within = INSET_CORNER - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
-    const at = ((start + y) * ART + start + x) * 4;
-    out.data.set([...rgb.map((v) => Math.round(v * 255)), Math.round(255 * Math.min(1, Math.max(0, within / INSET_EDGE)))], at);
-  });
-  return out;
 }

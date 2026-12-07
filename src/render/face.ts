@@ -53,6 +53,10 @@ const NACRE = [0.076, 0.001, 0.007, -0.071];
 // How dark the shadow a cut's rim throws across its floor is, and how soft its edge, as a share of the cut's depth.
 const CAST = 0.45;
 const PENUMBRA = 0.3;
+// The side of the square a picture is set into, the radius of its corners and the width of its softened edge.
+const INSET = 49;
+const INSET_CORNER = 6;
+const INSET_EDGE = 1.5;
 // How steeply the rim falls away at the outline.
 const BEVEL_SLOPE = 0.3;
 
@@ -81,7 +85,7 @@ export function grain(rgb: Uint8Array, size: number): Plane {
 /** What a face is drawn from besides its look. */
 export interface FaceInputs {
   grain: Plane;
-  /** For a carving, how far inside the artwork's lines each point lies, in pixels; a mask of 0 to 1 for ink; sRGB of 0 to 1 for a picture, with how solid it is where it has a fourth channel. */
+  /** For a carving, how far inside the artwork's lines each point lies, in pixels; a mask of 0 to 1 for ink; sRGB of 0 to 1 for a picture. */
   art?: Plane;
 }
 
@@ -320,8 +324,16 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     if (surface.effect !== "patina") l *= gleam;
     toRgb(clamp(l), a, b, rgb);
     if (art?.as === "picture" && inputs.art) {
-      const shown = inputs.art.channels === 4 ? sample(inputs.art, 3, u, v) : 1;
-      for (let c = 0; c < 3; c++) rgb[c] += (sample(inputs.art, c, u, v) - rgb[c]) * shown;
+      // A picture is set into the middle of the face, a border of the die's own surface left around its rounded edge.
+      const qx = Math.abs(x - FACE / 2) - (INSET / 2 - INSET_CORNER);
+      const qy = Math.abs(y - FACE / 2) - (INSET / 2 - INSET_CORNER);
+      const within = INSET_CORNER - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
+      const shown = clamp(within / INSET_EDGE);
+      if (shown) {
+        const pu = (x - (FACE - INSET) / 2) / INSET;
+        const pv = (y - (FACE - INSET) / 2) / INSET;
+        for (let c = 0; c < 3; c++) rgb[c] += (sample(inputs.art, c, pu, pv) - rgb[c]) * shown;
+      }
     }
     if (look.grime) {
       // Dirt lies in blotches, broken up into specks, and gathers in anything cut into the surface.

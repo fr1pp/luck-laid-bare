@@ -206,6 +206,20 @@ export function decodeDds(bytes: Uint8Array): Bitmap {
   return decodeBlocks(format, bytes.subarray(data), width, height);
 }
 
+// The block formats a colour texture is kept in, in sRGB.
+const COLOUR_FORMATS = [72, 78];
+
+/**
+ * Decodes a colour texture as the game keeps one: a DDS header in sRGB BC1 or BC3, with the largest
+ * image either after it or, for a big texture, in a part of its own.
+ */
+export function decodeTexture(header: Uint8Array, largest?: Uint8Array): Bitmap {
+  const { width, height, format, data } = ddsHeader(header);
+  const code = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(128, true);
+  if (data !== DX10_HEADER || !COLOUR_FORMATS.includes(code)) throw new Error(`a texture in DXGI format ${code} isn't read as colour`);
+  return decodeBlocks(format, (largest ?? header.subarray(data)).subarray(0, blockBytes(format, width, height)), width, height);
+}
+
 /** Encodes RGBA as an uncompressed DDS file, one image, no mipmaps. */
 export function encodeDds(image: Bitmap): Uint8Array {
   const { width, height, data } = image;

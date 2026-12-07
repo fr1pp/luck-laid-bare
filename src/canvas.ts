@@ -1,6 +1,5 @@
-import type { Font } from "./assets.ts";
-import { filled, outline, type Shape } from "./die/shape.ts";
 import { type Bitmap, bitmap } from "./image.ts";
+import type { Text } from "./render/index.ts";
 
 export type Rgb = readonly [number, number, number];
 
@@ -32,47 +31,6 @@ export function composite(onto: Bitmap, top: Bitmap, left = 0, top0 = 0): void {
       );
     }
   }
-}
-
-/** A shape and a box nothing of it lies outside: left, top, right, bottom. */
-export interface Piece {
-  shape: Shape;
-  box: [number, number, number, number];
-}
-
-/** A line of text set at a pixel size, from the start of its baseline, y down. */
-export interface Text {
-  pieces: Piece[];
-  width: number;
-  /** The box of the ink. */
-  box: [number, number, number, number];
-}
-
-export function setText(font: Font, text: string, size: number): Text {
-  const pieces: Piece[] = [];
-  const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-  let x = 0;
-  for (const char of text) {
-    const glyph = font.glyphs[char];
-    if (!glyph) throw new Error(`${font.name} has no glyph for ${JSON.stringify(char)}`);
-    const segments = outline(glyph.path, size / font.em, x, 0);
-    if (segments.length) {
-      const own: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (let i = 0; i < segments.length; i += 2) {
-        own[0] = Math.min(own[0], segments[i]);
-        own[2] = Math.max(own[2], segments[i]);
-        own[1] = Math.min(own[1], segments[i + 1]);
-        own[3] = Math.max(own[3], segments[i + 1]);
-      }
-      pieces.push({ shape: filled(segments), box: own });
-      box[0] = Math.min(box[0], own[0]);
-      box[1] = Math.min(box[1], own[1]);
-      box[2] = Math.max(box[2], own[2]);
-      box[3] = Math.max(box[3], own[3]);
-    }
-    x += (glyph.advance / font.em) * size;
-  }
-  return { pieces, width: x, box };
 }
 
 /** Draws text with its baseline starting at a point, widened all round by `grow` pixels. */

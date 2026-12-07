@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "extract": "bun src/extract.ts",
-    "build": "bun src/build.ts",
-    "media": "bun src/media.ts",
+    "extract": "bun scripts/extract.ts",
+    "build": "bun scripts/build.ts",
+    "media": "bun scripts/media.ts",
     "verify": "bun check && bun lint && bun fmt --check && bun test"
   },
   "devDependencies": {

@@ -1,17 +1,15 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { ASSETS, faceInputs, type Font, type ListedDie, ROOT, readDice, readFont, readLabelGlyphs, readPng } from "./assets.ts";
-import { DIST, renderDie } from "./build.ts";
-import { composite, drawText, halo, inkBox, type Rgb, resized, setText } from "./canvas.ts";
-import { encodePng } from "./codecs/png.ts";
-import { encodeAnimatedWebp } from "./codecs/webp.ts";
-import { toLab } from "./die/colour.ts";
-import { LOOKS } from "./die/looks.ts";
-import { stream } from "./die/noise.ts";
-import { drawStrip, type Glyphs, geometry, PRESETS, type Preset } from "./die/strip.ts";
-import { type Bitmap, bitmap, crop, dropAlpha } from "./image.ts";
+import { LABEL_FONT, ROOT, readDice, readFont, readIcon } from "../src/assets.ts";
+import { composite, drawText, halo, inkBox, type Rgb, resized } from "../src/canvas.ts";
+import { encodePng } from "../src/codecs/png.ts";
+import { encodeAnimatedWebp } from "../src/codecs/webp.ts";
+import { type ListedDie, renderDie, renderSides } from "../src/dice.ts";
+import { type Bitmap, bitmap, crop, dropAlpha } from "../src/image.ts";
+import { type Font, geometry, PRESETS, type Preset, setText, stream, toLab } from "../src/render/index.ts";
 
 const MEDIA = join(ROOT, "media");
+const DIST = join(ROOT, "dist");
 const GALLERY = join(DIST, "gallery");
 const W = 1920;
 const H = 1080;
@@ -88,9 +86,9 @@ function lettering(font: Font, text: string, size: number, fill: Rgb): Bitmap {
   return out;
 }
 
-async function pagePreview(die: ListedDie, preset: Preset, glyphs: Glyphs): Promise<Bitmap> {
+async function pagePreview(die: ListedDie, preset: Preset, font: Font): Promise<Bitmap> {
   const pad = 8 * PREVIEW_ZOOM;
-  const strip = await renderDie(die, preset, glyphs, PREVIEW_ZOOM);
+  const strip = await renderDie(die, preset, font, PREVIEW_ZOOM);
   const image = bitmap(strip.width + 2 * pad, strip.height + 2 * pad, 4);
   composite(image, strip, pad, pad);
   // The page's previews get a dark edge and a faint halo, unseen on dark pages but enough to carry them on light ones.
@@ -182,10 +180,10 @@ function crossfade(a: Bitmap, b: Bitmap, t: number): Bitmap {
 const UNLABELLED: Preset = { label: "none", shrink: 0, glow: false, greyZero: false };
 
 // Every distinct die, one after another, as an animation. Returns its width.
-async function flipbook(dice: ListedDie[], glyphs: Glyphs): Promise<number> {
+async function flipbook(dice: ListedDie[], font: Font): Promise<number> {
   const looks = new Map<string, Bitmap>();
   for (const die of dice) {
-    const image = await renderDie(die, UNLABELLED, glyphs, FLIPBOOK_SCALE * FLIPBOOK_ZOOM);
+    const image = await renderDie(die, UNLABELLED, font, FLIPBOOK_SCALE * FLIPBOOK_ZOOM);
     const key = Bun.hash(image.data).toString();
     if (!looks.has(key)) looks.set(key, image);
   }
@@ -221,7 +219,7 @@ async function showAtSize(documents: string[], widths: Map<string, number>): Pro
 }
 
 async function main(): Promise<void> {
-  const [dice, glyphs] = await Promise.all([readDice(), readLabelGlyphs()]);
+  const [dice, labels] = await Promise.all([readDice(), readFont(LABEL_FONT)]);
   const [title, italic, regular] = await Promise.all([TITLE_FONT, ITALIC_FONT, REGULAR_FONT].map(readFont));
   const fonts: Record<string, Font> = { [TITLE_FONT]: title, [ITALIC_FONT]: italic, [REGULAR_FONT]: regular };
   const named = (name: string) => {
@@ -237,20 +235,15 @@ async function main(): Promise<void> {
     widths.set(`${name}.png`, Math.round(image.width / zoom));
   };
   for (const [name, preset] of Object.entries(PRESETS))
-    await save(name, await pagePreview(named(PREVIEW_DIE), preset, glyphs), PREVIEW_ZOOM);
-  widths.set("flipbook.webp", Math.round((await flipbook(dice, glyphs)) / FLIPBOOK_ZOOM));
+    await save(name, await pagePreview(named(PREVIEW_DIE), preset, labels), PREVIEW_ZOOM);
+  widths.set("flipbook.webp", Math.round((await flipbook(dice, labels)) / FLIPBOOK_ZOOM));
   for (const [name, [text, font, size, fill]] of Object.entries(LETTERING))
     await save(name, lettering(fonts[font], text, size, fill), LETTERING_ZOOM);
   await showAtSize([join(ROOT, "README.md"), join(ROOT, "description.bbcode")], widths);
   await Bun.write(join(DIST, "banner.png"), encodePng(dropAlpha(background(1300, 372, true))));
 
-  const slots = await Promise.all(
-    SHOWCASE.map(async ([name, side]) => {
-      const die = named(name);
-      return { die, side, look: LOOKS[die.icon], inputs: await faceInputs(die.icon, die.values[side]) };
-    }),
-  );
-  const faces = cropToInk(drawStrip(slots, { ...PRESETS.percentages, glow: false }, glyphs, 3.0));
+  const picks = SHOWCASE.map(([name, side]) => ({ die: named(name), side }));
+  const faces = cropToInk(await renderSides(picks, { ...PRESETS.percentages, glow: false }, labels, 3.0));
   await Bun.write(join(GALLERY, "00_main.png"), encodePng(dropAlpha(mainImage(faces, title))));
   const presets: Preset[] = Object.values(PRESETS);
   const showcased = SHOWCASE.map(([name]) => named(name));
@@ -262,8 +255,8 @@ async function main(): Promise<void> {
     const preset = presets[turn % presets.length];
     // The whole strip, glow margins included, so every card lays out the same.
     const scale = 3.6;
-    const strip = await renderDie(die, preset, glyphs, scale);
-    const icon = await readPng(join(ASSETS, "icons", `${die.icon}.png`));
+    const strip = await renderDie(die, preset, labels, scale);
+    const icon = await readIcon(die.icon);
     const image = card(die, strip, Math.round(geometry(preset).margin * scale), icon, title, italic);
     await Bun.write(join(GALLERY, `${String(++n).padStart(2, "0")}_${die.name}.png`), encodePng(dropAlpha(image)));
     turn++;

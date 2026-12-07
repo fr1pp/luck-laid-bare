@@ -2,7 +2,8 @@ import { toLab, toRgb } from "./colour.ts";
 import { drawFace, FACE, type FaceInputs, inside } from "./face.ts";
 import type { Look } from "./look.ts";
 import { stream } from "./noise.ts";
-import { both, box, capsule, either, filled, outline, type Shape, stroke } from "./shape.ts";
+import { both, box, capsule, either, type Shape, stroke } from "./shape.ts";
+import { type Font, setText } from "./text.ts";
 
 /** What a strip shows beside its faces. */
 export interface Preset {
@@ -36,9 +37,6 @@ export function odds(die: Die): number[] {
   const total = die.weights.reduce((sum, w) => sum + w, 0);
   return die.weights.map((w) => (100 * w) / total);
 }
-
-/** The digits and the percent sign: each one's advance in ems and its outline as SVG path data in ems, y down from the baseline. */
-export type Glyphs = Record<string, { advance: number; path: string }>;
 
 type Rgb = readonly [number, number, number];
 const WHITE: Rgb = [1, 1, 1];
@@ -86,18 +84,15 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return [out[0], out[1], out[2]];
 }
 
-function percent(chance: number, colour: Rgb, glyphs: Glyphs): Label {
+function percent(chance: number, colour: Rgb, font: Font): Label {
   // Halves round up, as the game's own percentages do.
-  const sized: [string, number][] = [...[...String(Math.floor(chance + 0.5))].map((c): [string, number] => [c, DIGIT]), ["%", PERCENT]];
-  const left = FACE + HANG - sized.reduce((sum, [c, size]) => sum + glyphs[c].advance * size, 0);
-  let x = left;
-  const shapes = sized.map(([c, size]) => {
-    const shape = filled(outline(glyphs[c].path, size, x, BASELINE));
-    x += glyphs[c].advance * size;
-    return shape;
-  });
+  const digits = String(Math.floor(chance + 0.5));
+  const width = setText(font, digits, DIGIT).width + setText(font, "%", PERCENT).width;
+  const left = FACE + HANG - width;
+  const number = setText(font, digits, DIGIT, left, BASELINE);
+  const sign = setText(font, "%", PERCENT, left + number.width, BASELINE);
   return {
-    parts: [{ shape: either(shapes), colour, opacity: 1 }],
+    parts: [{ shape: either([...number.pieces, ...sign.pieces].map((piece) => piece.shape)), colour, opacity: 1 }],
     clearance: 2.4,
     bounds: [left - 4, BASELINE - DIGIT, FACE + HANG + 4, BASELINE + 8],
   };
@@ -149,6 +144,11 @@ function tally(chance: number, seed: number): Label {
   };
 }
 
+/** The seed a face of the die an icon shows is drawn with, alone or in a strip. */
+export function faceSeed(icon: string, value: number): number {
+  return hash(icon) + value * 31;
+}
+
 function hash(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
@@ -182,7 +182,7 @@ export function slotsOf(die: Die, look: Look, inputs: FaceInputs[]): Slot[] {
 export function drawStrip(
   slots: Slot[],
   preset: Preset,
-  glyphs: Glyphs,
+  font: Font,
   scale = 1,
 ): { width: number; height: number; channels: 4; data: Uint8Array } {
   const at = geometry(preset);
@@ -196,7 +196,6 @@ export function drawStrip(
     const chances = odds(die);
     const chance = chances[side];
     const most = Math.max(...chances);
-    const seed = hash(die.icon);
     const corner = look.edge.corner;
     const left = MARGIN + slot * at.pitch;
     const size = 1 - (preset.shrink * (most - chance)) / most;
@@ -205,7 +204,7 @@ export function drawStrip(
     const colour = mix(WHITE, BLUE, lead);
     const label: Label =
       preset.label === "percent"
-        ? percent(chance, colour, glyphs)
+        ? percent(chance, colour, font)
         : preset.label === "bars"
           ? bar(chance, colour)
           : preset.label === "tallies"
@@ -217,7 +216,7 @@ export function drawStrip(
     const face = drawFace(
       look,
       die.values[side],
-      seed + die.values[side] * 31,
+      faceSeed(die.icon, die.values[side]),
       inputs,
       pixels,
       lit ? { colour: BLUE, strength: RIM_TINT } : undefined,
