@@ -41,8 +41,8 @@ export function odds(die: Die): number[] {
 type Rgb = readonly [number, number, number];
 const WHITE: Rgb = [1, 1, 1];
 const BLUE: Rgb = [0x66 / 255, 0xbf / 255, 1];
-const CHALK: Rgb = [0xe9 / 255, 0xe2 / 255, 0xcf / 255];
 const BLACK: Rgb = [0, 0, 0];
+const CHALK: Rgb = [0xe9 / 255, 0xe2 / 255, 0xcf / 255];
 
 // Room around the faces for the halo, and below them for a label.
 const MARGIN = 11;
@@ -66,6 +66,25 @@ interface Part {
   shape: Shape;
   colour: Rgb;
   opacity: number;
+  /** A shape whose edge is bevelled where the part covers it: lit on the side towards the light, shaded on the other. */
+  bevel?: Shape;
+}
+
+// How far in from its edge a bevel reaches, in the game's pixels, and the most it lightens or darkens.
+const BEVEL = 1.2;
+const BEVEL_DEPTH = 0.25;
+// The way to the light across the strip, as the faces are lit.
+const SUN = [-0.45 / Math.hypot(0.45, 0.55), -0.55 / Math.hypot(0.45, 0.55)];
+
+// How much a point on a bevelled shape is lightened, or darkened where negative.
+function bevelled(shape: Shape, x: number, y: number): number {
+  const d = shape(x, y);
+  if (d >= BEVEL) return 0;
+  const e = 0.05;
+  const gx = (shape(x + e, y) - shape(x - e, y)) / (2 * e);
+  const gy = (shape(x, y + e) - shape(x, y - e)) / (2 * e);
+  const facing = -(gx * SUN[0] + gy * SUN[1]) / (Math.hypot(gx, gy) || 1);
+  return BEVEL_DEPTH * (1 - Math.max(0, d) / BEVEL) * facing;
 }
 
 interface Label {
@@ -99,16 +118,23 @@ function percent(chance: number, colour: Rgb, font: Font): Label {
 }
 
 function bar(chance: number, colour: Rgb): Label {
-  const width = FACE * 0.7;
-  const height = 4;
+  const width = FACE * 0.8;
+  const height = 5;
   const left = (FACE - width) / 2;
   const top = MARK_TOP + 2.75;
+  // A bar's length is the square root of its chance, so that small chances can be told apart; a certainty would fill it.
+  const along = (percent: number) => left + width * Math.sqrt(percent / 100);
+  const fair = along(100 / 6);
   const track = capsule(left, top, width, height);
-  const fair = left + width / 6;
-  const parts: Part[] = [{ shape: track, colour: WHITE, opacity: 0.15 }];
-  if (chance) parts.push({ shape: both(track, box(-Infinity, -Infinity, left + (width * chance) / 100, Infinity)), colour, opacity: 1 });
-  parts.push({ shape: box(fair - 0.5, top - 1, fair + 0.5, top + height + 1), colour: BLACK, opacity: 0.7 });
-  return { parts, clearance: 0.3, bounds: [left - 2, top - 3, left + width + 2, top + height + 3] };
+  const parts: Part[] = [
+    { shape: track, colour: WHITE, opacity: 0.15, bevel: track },
+    // A hairline around the bar, so its whole length shows on a light ground as well as a dark one.
+    { shape: (x, y) => Math.min(-track(x, y), track(x, y) + 0.3), colour: [0.2, 0.2, 0.2], opacity: 0.7 },
+  ];
+  if (chance) parts.push({ shape: both(track, box(-Infinity, -Infinity, along(chance), Infinity)), colour, opacity: 1, bevel: track });
+  // A fair die's chance is marked by a line across the bar.
+  parts.push({ shape: both(track, box(fair - 0.5, -Infinity, fair + 0.5, Infinity)), colour: BLACK, opacity: 0.5 });
+  return { parts, clearance: 0.1, bounds: [left - 2, top - 3, left + width + 2, top + height + 3] };
 }
 
 // One chalk stroke for every six percent, each fifth struck across the four before it.
@@ -260,9 +286,11 @@ export function drawStrip(
           [r, g, b, a] = [r * keep, g * keep, b * keep, a * keep];
           for (const part of label.parts) {
             const ink = part.opacity * Math.min(1, Math.max(0, part.shape(x, y) * scale + 0.5));
-            r = part.colour[0] * ink + r * (1 - ink);
-            g = part.colour[1] * ink + g * (1 - ink);
-            b = part.colour[2] * ink + b * (1 - ink);
+            const lift = part.bevel && ink > 0 ? bevelled(part.bevel, x, y) : 0;
+            const [cr, cg, cb] = part.colour.map((c) => (lift > 0 ? c + (1 - c) * lift : c * (1 + lift)));
+            r = cr * ink + r * (1 - ink);
+            g = cg * ink + g * (1 - ink);
+            b = cb * ink + b * (1 - ink);
             a = ink + a * (1 - ink);
           }
         }

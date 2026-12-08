@@ -15,7 +15,7 @@ Each face's chance to the nearest percent. The likeliest faces glow, and faces t
 <img src="media/percentages.png" width="501" alt="The Favourable die in the Percentages preset">
 
 <img src="media/bars_name.png" width="50" alt="Bars"><br>
-Each face's chance as a bar; the tick marks a fair die's 17%.<br>
+Each face's chance as a bar; the line marks a fair die's 17%.<br>
 <img src="media/bars.png" width="477" alt="The Favourable die in the Bars preset">
 
 <img src="media/tallies_name.png" width="75" alt="Tallies"><br>

@@ -121,7 +121,7 @@ export const LOOKS: Record<string, Look> = {
   // The one die whose pips are cut and then painted.
   die_c: {
     surface: { material: "wood_painted", photo: "PaintedWood003", colour: [0.496, -0.051, 0.066], contrast: 0.6 },
-    pips: { radius: 6, wobble: 0.7, style: { kind: "carved", depth: 1.5, roundness: 0.3 }, paint: { colour: [0.805, -0.013, 0.159] } },
+    pips: { radius: 6, wobble: 0.7, style: { kind: "carved", depth: 1.5, roundness: 0.3 }, paint: { colour: [0.855, -0.013, 0.159] } },
     edge: { corner: 5, bevel: 2.5, wear: 0.15 },
     grime: 0,
   },
