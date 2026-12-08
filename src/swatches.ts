@@ -1,3 +1,4 @@
+import { toLab, toRgb } from "./render/colour.ts";
 import { stream } from "./render/noise.ts";
 import { type Bitmap, bitmap, crop, shrunk } from "./image.ts";
 
@@ -31,15 +32,15 @@ function surroundings(image: Bitmap, reach: number): Bitmap {
   return out;
 }
 
-// A square of a photograph for one face, cut at a place the seed chooses.
-function swatch(photo: Bitmap, grained: boolean, seed: number): Bitmap {
+// A square of a photograph for one face, cut at a place the seed chooses and kept as the grey of its lightness.
+function swatch(photo: Bitmap, seed: number): Bitmap {
   const next = stream(seed);
   const cut = crop(photo, Math.floor(next() * (photo.width - CUT)), Math.floor(next() * (photo.height - CUT)), CUT, CUT);
   const small = shrunk(cut, SWATCH, SWATCH);
-  if (grained) return small;
   // What surrounds a pixel is judged at half the size, where it is much quicker to find.
   const around = surroundings(shrunk(small, SWATCH / 2, SWATCH / 2), 4);
-  const out = bitmap(SWATCH, SWATCH, 3);
+  const out = bitmap(SWATCH, SWATCH);
+  const rgb = [0, 0, 0];
   for (let y = 0; y < SWATCH; y++) {
     for (let x = 0; x < SWATCH; x++) {
       const at = (y * SWATCH + x) * 3;
@@ -47,19 +48,20 @@ function swatch(photo: Bitmap, grained: boolean, seed: number): Bitmap {
       const apart = Math.max(...[0, 1, 2].map((k) => Math.abs(small.data[at + k] - around.data[from + k])));
       // Replaced by its surroundings by as much as it stands out past a speck's threshold.
       const speck = Math.min(1, Math.max(0, (apart - SPECK) / SPECK));
-      for (let k = 0; k < 3; k++) out.data[at + k] = Math.round(small.data[at + k] + (around.data[from + k] - small.data[at + k]) * speck);
+      for (let k = 0; k < 3; k++) rgb[k] = (small.data[at + k] + (around.data[from + k] - small.data[at + k]) * speck) / 255;
+      toRgb(toLab(rgb[0], rgb[1], rgb[2])[0], 0, 0, rgb);
+      out.data[y * SWATCH + x] = Math.round(rgb[0] * 255);
     }
   }
   return out;
 }
 
 /**
- * Squares of a photograph of a material for the faces of the die an icon shows, one for each of
- * the game's values up to `faces`. The specks that would read as pips are taken out, unless the
- * material is `grained` and its streaks are its grain.
+ * Grey squares of a photograph of a material for the faces of the die an icon shows, one for each of
+ * the game's values up to `faces`. The specks that would read as pips are taken out.
  */
-export function swatches(photo: Bitmap, grained: boolean, icon: string, faces: number): Bitmap[] {
+export function swatches(photo: Bitmap, icon: string, faces: number): Bitmap[] {
   let seed = 0x811c9dc5;
   for (let i = 0; i < icon.length; i++) seed = Math.imul(seed ^ icon.charCodeAt(i), 0x01000193);
-  return Array.from({ length: faces }, (_, value) => swatch(photo, grained, (seed >>> 0) + value));
+  return Array.from({ length: faces }, (_, value) => swatch(photo, (seed >>> 0) + value));
 }

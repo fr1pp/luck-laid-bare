@@ -53,10 +53,6 @@ const NACRE = [0.076, 0.001, 0.007, -0.071];
 // How dark the shadow a cut's rim throws across its floor is, and how soft its edge, as a share of the cut's depth.
 const CAST = 0.45;
 const PENUMBRA = 0.3;
-// The side of the square a picture is set into, the radius of its corners and the width of its softened edge.
-const INSET = 49;
-const INSET_CORNER = 6;
-const INSET_EDGE = 1.5;
 // How far over a die's rounded edge turns: at 1 it would stand upright at the outline.
 const ROLL = 0.9;
 // Half the breadth of a face, by which a ball that cuts a die's corners is measured.
@@ -75,19 +71,12 @@ export interface Plane {
   data: Float32Array;
 }
 
-/** A square of material as its difference from its own mean colour, in OKLab. */
-export function grain(rgb: Uint8Array, size: number): Plane {
-  const data = new Float32Array(size * size * 3);
-  const mean = [0, 0, 0];
-  for (let i = 0; i < data.length; i += 3) {
-    const lab = toLab(rgb[i] / 255, rgb[i + 1] / 255, rgb[i + 2] / 255);
-    for (let k = 0; k < 3; k++) {
-      data[i + k] = lab[k];
-      mean[k] += lab[k] / (size * size);
-    }
-  }
-  for (let i = 0; i < data.length; i++) data[i] -= mean[i % 3];
-  return { size, channels: 3, data };
+/** A grey square of material as how much lighter or darker each point is than the whole, in OKLab. */
+export function grain(grey: Uint8Array, size: number): Plane {
+  const data = Float32Array.from(grey, (byte) => toLab(byte / 255, byte / 255, byte / 255)[0]);
+  const mean = data.reduce((sum, l) => sum + l, 0) / data.length;
+  for (let i = 0; i < data.length; i++) data[i] -= mean;
+  return { size, channels: 1, data };
 }
 
 /** What a face is drawn from besides its look. */
@@ -393,8 +382,8 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     const underA = body[1] + (base[1] - body[1]) * coat;
     const underB = body[2] + (base[2] - body[2]) * coat;
     let l = underL + GRAIN_LIMIT * Math.tanh((detail * surface.contrast) / GRAIN_LIMIT);
-    let a = underA + sample(inputs.grain, 1, u, v) * surface.tint;
-    let b = underB + sample(inputs.grain, 2, u, v) * surface.tint;
+    let a = underA;
+    let b = underB;
     const gleam = tool.sheen
       ? 1 + (0.22 * (1 - (u + v) / 2) + 0.12 * Math.exp(-((u - 0.32) ** 2 + (v - 0.3) ** 2) / 0.035) - 0.14) * tool.sheen
       : 1;
@@ -421,16 +410,10 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     if (surface.effect !== "patina") l *= gleam;
     toRgb(clamp(l), a, b, rgb);
     if (art?.as === "picture" && inputs.art) {
-      // A picture is set into the middle of the face, a border of the die's own surface left around its rounded edge.
-      const qx = Math.abs(x - FACE / 2) - (INSET / 2 - INSET_CORNER);
-      const qy = Math.abs(y - FACE / 2) - (INSET / 2 - INSET_CORNER);
-      const within = INSET_CORNER - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
-      const shown = clamp(within / INSET_EDGE);
-      if (shown) {
-        const pu = (x - (FACE - INSET) / 2) / INSET;
-        const pv = (y - (FACE - INSET) / 2) / INSET;
-        for (let c = 0; c < 3; c++) rgb[c] += (sample(inputs.art, c, pu, pv) - rgb[c]) * shown;
-      }
+      // A picture covers the whole face.
+      const pu = (x - LEFT) / (RIGHT - LEFT);
+      const pv = (y - TOP) / (BOTTOM - TOP);
+      for (let c = 0; c < 3; c++) rgb[c] = sample(inputs.art, c, pu, pv);
     }
     if (look.grime) {
       // Dirt lies in blotches, broken up into specks, and gathers in anything cut into the surface.

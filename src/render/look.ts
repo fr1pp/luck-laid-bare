@@ -19,8 +19,6 @@ export interface Surface {
   colour: Lab;
   /** How much of the material's light and dark shows. */
   contrast: number;
-  /** How much of the material's own colour shows. */
-  tint: number;
   effect?: "nacre" | "patina";
   /** For a die whose colour is paint: how its paint has worn back to the bare material. */
   worn?: Wear;
@@ -70,7 +68,7 @@ export interface Substance extends Tooling {
 
 const PUNCHED: Tooling = { roughness: 0.07, fineness: 22, stretch: 1, chipping: 0, slope: 1, breaks: 1 };
 const CHISELLED: Tooling = { roughness: 0.012, fineness: 48, stretch: 1, chipping: 0.6, slope: 2, breaks: 1 };
-const GOUGED: Tooling = { roughness: 0.05, fineness: 44, stretch: 6, chipping: 0.3, slope: 2, breaks: 2 };
+const GOUGED: Tooling = { roughness: 0.02, fineness: 44, stretch: 6, chipping: 0.12, slope: 2, breaks: 2 };
 // A dimple cut to hold paint: shallower work than a bare pip, its marks mostly filled.
 const DIMPLED: Tooling = { roughness: 0.02, fineness: 26, stretch: 2, chipping: 0, slope: 1, breaks: 1 };
 const PRESSED: Tooling = { roughness: 0.03, fineness: 12, stretch: 1, chipping: 0.3, slope: 2, breaks: 1 };

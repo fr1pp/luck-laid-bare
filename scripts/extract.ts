@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ART, carving, inked, marks, symbol } from "../src/art.ts";
+import { ART, carving, inked, marks, picture, symbol } from "../src/art.ts";
 import {
   clearExtracted,
   type Descriptions,
@@ -108,11 +108,11 @@ const descriptions: Descriptions = {};
 for (const pak of paks) descriptions[pak] = await readDescriptions(join(localization, pak), keys);
 await saveDescriptions(descriptions);
 
-// Each die's squares of surface texture, cut from the photograph of its material. Wood's streaks are its grain, and stay.
+// Each die's squares of surface texture, cut from the photograph of its material.
 for (const icon of new Set(dice.map((die) => die.icon))) {
-  const { photo, material } = LOOKS[icon].surface;
+  const { photo } = LOOKS[icon].surface;
   const faces = 1 + Math.max(...dice.filter((die) => die.icon === icon).flatMap((die) => die.values));
-  await saveSwatches(icon, swatches(await readPhoto(photo), material === "wood", icon, faces));
+  await saveSwatches(icon, swatches(await readPhoto(photo), icon, faces));
 }
 
 // The faces that show artwork, each from where the game keeps it.
@@ -127,7 +127,7 @@ for (const die of dice) {
       await saveArt(art.image, carving(marks(inked(await textureSide(objects, die, Number(value), -0.12)))));
     } else {
       // The joker stands on the texture's side for a one, on its side.
-      await saveArt(art.image, dropAlpha(turned(await textureSide(objects, die, 0, 0.03))));
+      await saveArt(art.image, picture(dropAlpha(turned(await textureSide(objects, die, 0, 0.03)))));
     }
   }
 }

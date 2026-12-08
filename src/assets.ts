@@ -68,8 +68,14 @@ export async function saveIcon(icon: string, image: Bitmap): Promise<void> {
   await Bun.write(join(ASSETS, "icons", `${icon}.png`), encodePng(image));
 }
 
-export function readIcon(icon: string): Promise<Bitmap> {
+function readIcon(icon: string): Promise<Bitmap> {
   return readImage("icons", `${icon}.png`);
+}
+
+/** An icon enlarged by hand and put in `assets/upscaled/`, or the game's own where there is none. */
+export async function readLargeIcon(icon: string): Promise<Bitmap> {
+  const enlarged = Bun.file(join(ASSETS, "upscaled", `${icon}.png`));
+  return (await enlarged.exists()) ? decodePng(await enlarged.bytes()) : readIcon(icon);
 }
 
 /** A font's name with its style, as it is saved and asked for. */
@@ -96,7 +102,7 @@ export async function readPhoto(name: string): Promise<Bitmap> {
 /** Saves the swatches of an icon's faces, one for each of the game's values from 0, in a row. */
 export async function saveSwatches(icon: string, squares: Bitmap[]): Promise<void> {
   const side = squares[0].width;
-  const row = bitmap(squares.length * side, side, 3);
+  const row = bitmap(squares.length * side, side);
   squares.forEach((square, value) => paste(row, square, value * side, 0));
   await Bun.write(join(ASSETS, "swatches", `${icon}.png`), encodePng(row));
 }

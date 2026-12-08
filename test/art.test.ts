@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ART, carving, inked, marks, symbol } from "../src/art.ts";
+import { ART, carving, inked, marks, picture, symbol } from "../src/art.ts";
 import { bitmap } from "../src/image.ts";
 import { CARVING_REACH } from "../src/render/inputs.ts";
 
@@ -53,4 +53,19 @@ test("marks that all but touch are joined by a stroke, and marks further apart a
   const column = (x: number) => Math.max(...Array.from({ length: 128 }, (_, y) => kept.data[y * 128 + x]));
   expect(column(42)).toBeGreaterThan(127);
   expect(column(72)).toBe(0);
+});
+
+test("a picture's ground loses the wear its texture shows, and the picture keeps its colours", () => {
+  const side = bitmap(64, 64, 3);
+  for (let i = 0; i < 64 * 64; i++) {
+    const x = i % 64;
+    const y = Math.floor(i / 64);
+    const figure = Math.hypot(x - 32, y - 32) < 12;
+    side.data.set(figure ? [200, 40, 30] : x === 8 || x === 50 ? [120, 120, 120] : [70, 130, 200], i * 3);
+  }
+  const out = picture(side);
+  expect([...out.data.subarray((32 * 64 + 32) * 3, (32 * 64 + 32) * 3 + 3)]).toEqual([200, 40, 30]);
+  const streak = [...out.data.subarray((20 * 64 + 8) * 3, (20 * 64 + 8) * 3 + 3)];
+  const ground = [...out.data.subarray((20 * 64 + 20) * 3, (20 * 64 + 20) * 3 + 3)];
+  for (let k = 0; k < 3; k++) expect(Math.abs(streak[k] - ground[k])).toBeLessThan(25);
 });

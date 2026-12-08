@@ -45,14 +45,13 @@ function grounded(image: Pixels, colour: readonly [number, number, number]): Pla
 }
 
 /**
- * What a face of a look is drawn from, out of stored pixels: a square of the die's material, and
+ * What a face of a look is drawn from, out of stored pixels: a grey square of the die's material, and
  * for a face that shows artwork, the artwork's image. A carving's image holds distances from its
  * lines' edges, and a picture's is the picture itself.
  */
 export function faceInputs(look: Look, value: number, swatch: Pixels, artwork?: Pixels): FaceInputs {
-  if (swatch.width !== swatch.height || swatch.channels < 3) throw new Error("a material swatch is a square of colour");
-  const rgb = swatch.channels === 3 ? swatch.data : plane(swatch, 3, (byte) => byte).data;
-  const inputs: FaceInputs = { grain: grain(Uint8Array.from(rgb), swatch.width) };
+  if (swatch.width !== swatch.height || swatch.channels !== 1) throw new Error("a material swatch is a square of grey");
+  const inputs: FaceInputs = { grain: grain(swatch.data, swatch.width) };
   const art = look.art?.[value];
   if (!art) return inputs;
   if (!artwork) throw new Error(`face ${value} shows the ${art.image} and was given no image of it`);

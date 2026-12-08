@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { LABEL_FONT, ROOT, readDice, readFont, readIcon } from "../src/assets.ts";
+import { LABEL_FONT, ROOT, readDice, readFont, readLargeIcon } from "../src/assets.ts";
 import { composite, drawText, halo, inkBox, type Rgb, resized } from "../src/canvas.ts";
 import { encodePng } from "../src/codecs/png.ts";
 import { encodeAnimatedWebp } from "../src/codecs/webp.ts";
@@ -259,7 +259,7 @@ async function main(): Promise<void> {
     // The whole strip, glow margins included, so every card lays out the same.
     const scale = 3.6;
     const strip = await renderDie(die, preset, labels, scale);
-    const icon = await readIcon(die.icon);
+    const icon = await readLargeIcon(die.icon);
     const image = card(die, strip, Math.round(geometry(preset).margin * scale), icon, title, italic);
     await Bun.write(join(GALLERY, `${String(++n).padStart(2, "0")}_${die.name}.png`), encodePng(dropAlpha(image)));
     turn++;

@@ -24,13 +24,13 @@ test("every die in the game has a look and something to draw each of its faces f
 });
 
 test("a face is solid in the middle and clear at its corners", () => {
-  const face = drawFace(LOOKS.die_a, 0, 1, faceInputs(LOOKS.die_a, 0, square(8, 3, [120, 120, 120])), 64);
+  const face = drawFace(LOOKS.die_a, 0, 1, faceInputs(LOOKS.die_a, 0, square(8, 1, [120])), 64);
   expect(face[(32 * 64 + 32) * 4 + 3]).toBe(255);
   expect(face[3]).toBe(0);
 });
 
 test("a quick face has the same outline and nearly the same light in its cuts", () => {
-  const inputs = faceInputs(LOOKS.die_g, 3, square(8, 3, [90, 60, 40]));
+  const inputs = faceInputs(LOOKS.die_g, 3, square(8, 1, [70]));
   const full = drawFace(LOOKS.die_g, 3, 5, inputs, 48);
   const quick = drawFace(LOOKS.die_g, 3, 5, inputs, 48, { quick: true });
   expect(quick).not.toEqual(full);
@@ -43,7 +43,7 @@ test("a quick face has the same outline and nearly the same light in its cuts", 
 });
 
 test("a face drawn twice is the same, and a different seed changes it", () => {
-  const inputs = faceInputs(LOOKS.die_g, 3, square(8, 3, [90, 60, 40]));
+  const inputs = faceInputs(LOOKS.die_g, 3, square(8, 1, [70]));
   const once = drawFace(LOOKS.die_g, 3, 5, inputs, 48);
   expect(drawFace(LOOKS.die_g, 3, 5, inputs, 48)).toEqual(once);
   expect(drawFace(LOOKS.die_g, 3, 6, inputs, 48)).not.toEqual(once);
@@ -56,13 +56,13 @@ test("a die's face has one seed, whichever die of that icon and wherever it is d
 });
 
 test("a face that shows artwork can't be prepared without its image", () => {
-  const swatch = square(8, 3, [200, 200, 200]);
+  const swatch = square(8, 1, [200]);
   expect(() => faceInputs(LOOKS.dieSkull, 1, swatch)).toThrow("skull");
   expect(faceInputs(LOOKS.dieSkull, 0, swatch).art).toBeUndefined();
 });
 
 test("a carving's image is read as distances, and a picture takes the die's colour for its ground", () => {
-  const swatch = square(8, 3, [200, 200, 200]);
+  const swatch = square(8, 1, [200]);
   const carved = faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [255])).art;
   expect(carved?.data[0]).toBeCloseTo(CARVING_REACH);
   expect(faceInputs(LOOKS.die_q_devil, 6, swatch, square(4, 1, [128])).art?.data[0]).toBeCloseTo(0);

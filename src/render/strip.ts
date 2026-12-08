@@ -93,7 +93,7 @@ function percent(chance: number, colour: Rgb, font: Font): Label {
   const sign = setText(font, "%", PERCENT, left + number.width, BASELINE);
   return {
     parts: [{ shape: either([...number.pieces, ...sign.pieces].map((piece) => piece.shape)), colour, opacity: 1 }],
-    clearance: 2.4,
+    clearance: 2,
     bounds: [left - 4, BASELINE - DIGIT, FACE + HANG + 4, BASELINE + 8],
   };
 }

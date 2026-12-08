@@ -13,28 +13,28 @@ function worn(kind: Kind, wear: number): Pick<Look, "edge"> {
 }
 
 const stone: Kind = {
-  surface: { material: "stone", photo: "Rock030", contrast: 0.45, tint: 0.2 },
+  surface: { material: "stone", photo: "Rock030", contrast: 0.45 },
   pips: { radius: 6.6, wobble: 0.4, style: { kind: "carved", depth: 2.8, roundness: 0.3 } },
   edge: { corner: 2.5, bevel: 1.5, wear: 0.3 },
   grime: 0.4,
 };
 
 const plaster: Kind = {
-  surface: { material: "plaster", photo: "Plaster001", contrast: 1, tint: 0.5 },
+  surface: { material: "plaster", photo: "Plaster001", contrast: 1 },
   pips: { radius: 6.6, wobble: 0.5, style: { kind: "carved", depth: 1.96, roundness: 0.3 } },
   edge: { corner: 3, bevel: 2.5, wear: 0.175 },
   grime: 0.4,
 };
 
 const clay: Kind = {
-  surface: { material: "clay", photo: "Concrete034", contrast: 1, tint: 0.5 },
+  surface: { material: "clay", photo: "Concrete034", contrast: 1 },
   pips: { radius: 6.4, wobble: 0.3, style: { kind: "carved", depth: 2.24, roundness: 0.3 } },
   edge: { corner: 3, bevel: 2.5, wear: 0.3 },
   grime: 0.4,
 };
 
 const pinholed: Kind = {
-  surface: { material: "clay", photo: "Concrete034", contrast: 1, tint: 0.5 },
+  surface: { material: "clay", photo: "Concrete034", contrast: 1 },
   pips: { radius: 3.4, wobble: 1, style: { kind: "carved", depth: 3.5, roundness: 0.3 } },
   edge: { corner: 3, bevel: 2.5, wear: 0.2 },
   grime: 0,
@@ -45,33 +45,33 @@ const punched: Pips = { radius: 6.6, wobble: 0.2, style: { kind: "carved", depth
 const metalBall = { flat: 1.2, fall: 0.8, crease: 0.06 };
 const metalEdge = { corner: 5, bevel: 2.5, wear: 0.125, ball: metalBall };
 const brass: Kind = {
-  surface: { material: "brass", photo: "Metal042A", contrast: 0.8, tint: 0.5 },
+  surface: { material: "brass", photo: "Metal042A", contrast: 0.8 },
   pips: punched,
   edge: metalEdge,
   grime: 0,
 };
 const steel: Kind = {
-  surface: { material: "steel", photo: "Metal009", contrast: 0.3, tint: 0.2 },
+  surface: { material: "steel", photo: "Metal009", contrast: 0.3 },
   pips: punched,
   edge: metalEdge,
   grime: 0,
 };
 const bronze: Kind = {
-  surface: { material: "bronze", photo: "Metal047A", contrast: 0.3, tint: 0.2 },
+  surface: { material: "bronze", photo: "Metal047A", contrast: 0.3 },
   pips: punched,
   edge: metalEdge,
   grime: 0,
 };
 
 const wood: Kind = {
-  surface: { material: "wood", photo: "Wood066", contrast: 1, tint: 0.5 },
+  surface: { material: "wood", photo: "Wood017", contrast: 1 },
   pips: { radius: 6.6, wobble: 0.5, style: { kind: "carved", depth: 3.85, roundness: 0.2 } },
   edge: { corner: 7, bevel: 5.25, wear: 0.175 },
   grime: 0,
 };
 
 const bone: Kind = {
-  surface: { material: "bone", photo: "Ivory001B", contrast: 1, tint: 0.5, uneven: 0.5 },
+  surface: { material: "bone", photo: "Ivory001B", contrast: 1, uneven: 0.5 },
   pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.6, ring: 0.64, dot: 0.4 }, pigment: 0.9 },
   edge: { corner: 9, bevel: 6.3, wear: 0.3 },
   grime: 0.6,
@@ -82,7 +82,7 @@ const scuffed = { edges: 0, scuffs: 0.75 };
 
 // Painted on the flat, with marks where the blue shows through.
 const blue: Look = {
-  surface: { material: "wood_painted", photo: "PaintedWood007A", colour: [0.549, -0.028, -0.051], contrast: 1, tint: 0.5 },
+  surface: { material: "wood_painted", photo: "PaintedWood003", colour: [0.549, -0.028, -0.051], contrast: 0.6 },
   pips: {
     radius: 6.6,
     wobble: 0.7,
@@ -94,7 +94,7 @@ const blue: Look = {
 };
 
 const glazed: Kind = {
-  surface: { material: "marble", photo: "Marble021", contrast: 1, tint: 0.5 },
+  surface: { material: "marble", photo: "Marble021", contrast: 1 },
   pips: { radius: 5.445, wobble: 0.3, style: { kind: "carved", depth: 0, roundness: 0.6 }, paint: { colour: [0.187, 0, 0.005] } },
   edge: { corner: 13, bevel: 2, wear: 0.03, ball: { flat: 1.05, fall: 0.9, crease: 0.05 } },
   grime: 0,
@@ -120,7 +120,7 @@ export const LOOKS: Record<string, Look> = {
   die_h: die(wood, [0.549, 0.034, 0.053]),
   // The one die whose pips are cut and then painted.
   die_c: {
-    surface: { material: "wood_painted", photo: "PaintedWood009A", colour: [0.496, -0.051, 0.066], contrast: 1, tint: 0.5 },
+    surface: { material: "wood_painted", photo: "PaintedWood003", colour: [0.496, -0.051, 0.066], contrast: 0.6 },
     pips: { radius: 6, wobble: 0.7, style: { kind: "carved", depth: 1.5, roundness: 0.3 }, paint: { colour: [0.805, -0.013, 0.159] } },
     edge: { corner: 5, bevel: 2.5, wear: 0.15 },
     grime: 0,
@@ -130,10 +130,9 @@ export const LOOKS: Record<string, Look> = {
   die_balatro: {
     surface: {
       material: "wood_painted",
-      photo: "PaintedWood008A",
+      photo: "PaintedWood003",
       colour: [0.709, -0.029, -0.09],
       contrast: 0.6,
-      tint: 0.4,
       worn: { edges: 1.5, scuffs: 0.6 },
     },
     pips: {
@@ -148,7 +147,7 @@ export const LOOKS: Record<string, Look> = {
   },
   die_kcd: die(glazed, [0.879, 0, 0.023]),
   problemovejParchant_pearlDice: die(
-    { ...glazed, surface: { material: "marble", photo: "Marble021", contrast: 0.6, tint: 0.3, effect: "nacre" } },
+    { ...glazed, surface: { material: "marble", photo: "Marble021", contrast: 0.6, effect: "nacre" } },
     [0.728, 0.05, -0.032],
   ),
   dieSkull: die(bone, [0.748, -0.004, 0.015], { grime: 0.85, art: { 1: { image: "skull", as: "carving" } } }),
@@ -157,7 +156,7 @@ export const LOOKS: Record<string, Look> = {
   dieTeeth_c: die(bone, [0.549, -0.002, 0.011], { art: DEVIL }),
   dieCursed: die(
     {
-      surface: { material: "copper", photo: "Rock030", contrast: 0.9, tint: 0.6, effect: "patina" },
+      surface: { material: "copper", photo: "Rock030", contrast: 0.9, effect: "patina" },
       pips: { radius: 6.6, wobble: 1, style: { kind: "ringed", depth: 1.2, ring: 0.46, dot: 0.32 }, pigment: 0.5 },
       edge: { ...metalEdge, wear: 0.5 },
       grime: 0,

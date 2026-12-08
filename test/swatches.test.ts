@@ -11,15 +11,11 @@ function photo(side: number) {
   return out;
 }
 
-test("a die gets a swatch for each face, the same each time, with the specks taken out", () => {
-  const cut = swatches(photo(600), false, "die_a", 7);
+test("a die gets a grey swatch for each face, the same each time, with the specks taken out", () => {
+  const cut = swatches(photo(600), "die_a", 7);
   expect(cut).toHaveLength(7);
-  expect([cut[0].width, cut[0].height, cut[0].channels]).toEqual([SWATCH, SWATCH, 3]);
-  expect(swatches(photo(600), false, "die_a", 7)[3].data).toEqual(cut[3].data);
-  expect(swatches(photo(600), false, "die_b", 1)[0].data).not.toEqual(cut[0].data);
+  expect([cut[0].width, cut[0].height, cut[0].channels]).toEqual([SWATCH, SWATCH, 1]);
+  expect(swatches(photo(600), "die_a", 7)[3].data).toEqual(cut[3].data);
+  expect(swatches(photo(600), "die_b", 1)[0].data).not.toEqual(cut[0].data);
   expect(Math.min(...cut[0].data)).toBeGreaterThan(120);
-});
-
-test("a grained material keeps what a speck would lose", () => {
-  expect(Math.min(...swatches(photo(600), true, "die_a", 1)[0].data)).toBeLessThan(120);
 });
