@@ -57,8 +57,10 @@ const PENUMBRA = 0.3;
 const INSET = 49;
 const INSET_CORNER = 6;
 const INSET_EDGE = 1.5;
-// How steeply the rim falls away at the outline.
-const BEVEL_SLOPE = 0.3;
+// How far over a die's rounded edge turns: at 1 it would stand upright at the outline.
+const ROLL = 0.9;
+// Half the breadth of a face, by which a ball that cuts a die's corners is measured.
+const HALF = (RIGHT - LEFT + BOTTOM - TOP) / 4;
 // The directions and distances the surface around a point in a cut is looked at, to find how much of the sky it hides.
 const AROUND = Array.from({ length: 8 }, (_, k) => [Math.cos((k + 0.5) * (Math.PI / 4)), Math.sin((k + 0.5) * (Math.PI / 4))]);
 const REACHES = [0.4, 0.9, 1.6, 2.6, 4, 6, 9];
@@ -206,7 +208,6 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
   const chipping = Math.min(tool.chipping, style.depth);
 
   // How far inside the edge of a cut a point lies, in pixels: a pip's rim, a ring or its dot, or a carving's lines.
-  // Where the material is brittle, bits have broken away from the edge here and there, widening the cut.
   const into = (x: number, y: number, pip: Pip | undefined): number => {
     if (!carving && !pip) return -Infinity;
     let e: number;
@@ -215,7 +216,12 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       const t = across(pip as Pip, x, y);
       e = (style.kind === "ringed" ? Math.max(Math.min(1 - t, t - style.ring), style.dot - t) : 1 - t) * radius;
     }
-    // A chip takes the edge back by no more than the cut is deep, and leaves the cut's inside as it was.
+    return e;
+  };
+
+  // How far inside a cut's edge a point lies once bits have broken from the edge, which takes it back by no more than
+  // the cut is deep.
+  const chipped = (x: number, y: number, e: number): number => {
     if (!chipping || e < -1.3 * chipping || e > 1.5 * chipping) return e;
     // Bits break away along the grain.
     const u = x / FACE / Math.sqrt(tool.stretch);
@@ -225,14 +231,19 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
   };
 
   // How deep the die's cuts are a distance in from their edge, as a share of the depth. Pips and carvings are cut alike.
-  const cut = (e: number): number => {
+  const cut = (e: number, slope = tool.slope): number => {
     if (e <= 0) return 0;
     // A flat-floored cut's walls slope as the tool leaves them, so a narrow one never reaches its full depth.
-    const flat = 1 - (1 - Math.min(1, (e * tool.slope) / depth)) ** 2;
+    const flat = 1 - (1 - Math.min(1, (e * slope) / depth)) ** 2;
     if (style.kind === "ringed") return flat;
     const bowl = e >= radius ? 1 : 1 - (1 - e / radius) ** 2;
     return style.roundness * bowl + (1 - style.roundness) * flat;
   };
+
+  // How deep the surface is cut at a point, as a share of the depth. Where a bit has broken from a cut's edge, the
+  // break falls away as the material breaks, which may be less steeply than the tool cuts.
+  const sunk = (within: number, broken: number): number =>
+    broken > within ? Math.max(cut(within), cut(broken, tool.breaks)) : cut(within);
 
   const painted = look.pips.paint;
   const bare = [0, 0, 0];
@@ -247,11 +258,70 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     return Math.max(scuffed, clamp(1.6 * (1 - Math.max(0, distance) / reach) + 0.4 * noise(u, v, 40, seed + 11)));
   };
 
-  // The surface's height: zero on the flat, falling away at the rim and into each cut, whose floor is uneven.
+  // How far in from the outline wear is felt: it takes less further in, so the surface falls to the worn edge without a step.
+  const reach = Math.max(bevel, 6 * edge.wear + 1);
+  // How far inside the die's worn outline a point lies. Wear only takes material away: most at the corners, which
+  // round off unevenly where the material is soft, and along the edges, which crumble where it is brittle. The edges of
+  // a die cut by hand were never true to begin with.
+  const within = (x: number, y: number): number => {
+    const d = inside(x, y, edge.corner);
+    if (d >= reach) return d;
+    const cx = x - (LEFT + RIGHT) / 2;
+    const cy = y - (TOP + BOTTOM) / 2;
+    const qx = Math.abs(cx) - ((RIGHT - LEFT) / 2 - edge.corner);
+    const qy = Math.abs(cy) - ((BOTTOM - TOP) / 2 - edge.corner);
+    const u = x / FACE;
+    const v = y / FACE;
+    const cornered =
+      ease(qx / edge.corner + 0.5) * ease(qy / edge.corner + 0.5) * (0.5 + 0.5 * clamp(0.5 + 0.5 * noise(u, v, 3, seed + 1)));
+    const lean = 0.3 * noise(u, v, 3, seed + 4);
+    const fade = (1 - clamp(d / reach)) ** 2;
+    // A brittle material keeps its corners and loses its edge; a soft one is rubbed round.
+    let taken = edge.wear * (1.5 * (1 - 0.7 * tool.brittle) * cornered + lean) * fade;
+    if (tool.hewn || (tool.brittle && edge.wear)) {
+      // What follows is judged at the nearest point of the outline, so anything broken from the edge opens onto it.
+      const round = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
+      const ox = qx > 0 && qy > 0 ? (Math.sign(cx) * qx) / round : qx > qy ? Math.sign(cx) : 0;
+      const oy = qx > 0 && qy > 0 ? (Math.sign(cy) * qy) / round : qx > qy ? 0 : Math.sign(cy);
+      const gu = (x + ox * d) / FACE / Math.sqrt(tool.stretch);
+      const gv = ((y + oy * d) / FACE) * Math.sqrt(tool.stretch);
+      // An edge cut by hand runs in short straight stretches that meet at angles.
+      taken += tool.hewn * (Math.abs(noise(gu, gv, 5, seed + 7)) + 0.5 * Math.abs(noise(gu, gv, 11, seed + 8))) * fade;
+      const broken = edge.wear * tool.brittle;
+      // With wear the edge crumbles finely all along, more in some places, and is nicked here and there.
+      // What breaks away reaches in about as far as it is deep.
+      const crumb = broken * 1.2 * clamp(0.5 + 0.5 * noise(gu, gv, 38, seed + 9)) * clamp(0.6 + 0.6 * noise(gu, gv, 7, seed + 10));
+      const nick = broken * (1.6 * Math.max(0, noise(gu, gv, 22, seed + 3) - 1.15) + Math.max(0, noise(gu, gv, 9, seed + 2) - 1.3));
+      if (crumb) taken += crumb * (1 - clamp(d / (2 * crumb + 0.4))) ** 1.5;
+      if (nick) taken += nick * (1 - clamp(d / (2.5 * nick + 0.5))) ** 2;
+    }
+    return d - taken;
+  };
+
+  // The surface's height before anything is cut into it: zero on the flat, turning over at the edge, falling away
+  // where a ball cuts the corners, and rising and falling a little where the face is uneven.
+  const ground = (x: number, y: number): number => {
+    const d = Math.max(0, within(x, y));
+    // The edge turns over as a quarter of a circle, eased in where it leaves the flat so the light shows no seam there.
+    const over = d < bevel ? (1 - d / bevel) ** 1.5 : 0;
+    let h = -ROLL * bevel * (1 - Math.sqrt(1 - over * over));
+    if (edge.ball) {
+      const { flat, fall, crease } = edge.ball;
+      const past = Math.hypot((x - (LEFT + RIGHT) / 2) / ((RIGHT - LEFT) / 2), (y - (TOP + BOTTOM) / 2) / ((BOTTOM - TOP) / 2)) - flat;
+      // The crease is rounded over: the surface leaves the flat a little before it and joins the ball a little after.
+      const out = flat + (Math.sqrt(past * past + crease * crease) + past) / 2;
+      h += (Math.sqrt(Math.max(0, flat * flat + 1 - out * out)) - 1) * HALF * fall;
+    }
+    if (surface.uneven) h += surface.uneven * (noise(x / FACE, y / FACE, 3, seed + 31) + 0.5 * noise(x / FACE, y / FACE, 6, seed + 32));
+    return h;
+  };
+  const shaped = Boolean(edge.ball || surface.uneven);
+
+  // The surface's height with its cuts, whose floors are uneven.
   const height = (x: number, y: number, pip: Pip | undefined): number => {
-    const d = Math.max(0, inside(x, y, edge.corner));
-    const h = d < bevel ? -bevel * BEVEL_SLOPE * (1 - d / bevel) ** 2 : 0;
-    const share = cut(into(x, y, pip));
+    const h = ground(x, y);
+    const whole = into(x, y, pip);
+    const share = sunk(whole, chipped(x, y, whole));
     return share ? h - depth * share * (1 + tool.roughness * noise(x / FACE / tool.stretch, y / FACE, tool.fineness, seed + 20)) : h;
   };
 
@@ -265,11 +335,7 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
     const u = x / FACE;
     const v = y / FACE;
     const d = inside(x, y, edge.corner);
-    let worn = d;
-    if (worn < 4 * edge.wear + 1) {
-      const chips = Math.max(0, noise(u, v, 12, seed + 3) - 1.4);
-      worn += edge.wear * (0.55 * noise(u, v, 8, seed + 1) + 0.2 * noise(u, v, 16, seed + 2) - chips);
-    }
+    const worn = within(x, y);
     const cover = clamp(worn * scale + 0.5);
     const shadow = SHADOW * clamp(1 + Math.min(worn, 0) / SHADOW_REACH) ** 1.5;
     pixel[3] += cover + (1 - cover) * shadow;
@@ -282,14 +348,15 @@ export function drawFace(look: Look, value: number, seed: number, inputs: FaceIn
       const away = Math.hypot(x - p.x, y - p.y);
       if (away < nearest && away < p.radius * 1.3 + step) [pip, nearest] = [p, away];
     }
-    const e = into(x, y, pip);
-    const level = d >= bevel + step && e < -step;
+    const whole = into(x, y, pip);
+    const e = chipped(x, y, whole);
+    const level = !shaped && d >= reach + step && e < -step;
     const h = level ? 0 : height(x, y, pip);
     const hx = level ? 0 : (height(x + step, y, pip) - h) / step;
     const hy = level ? 0 : (height(x, y + step, pip) - h) / step;
     const facing = Math.max(0, (-hx * LIGHT[0] - hy * LIGHT[1] + LIGHT[2]) / Math.hypot(hx, hy, 1)) / LIGHT[2];
-    const share = cut(e);
-    const dent = d >= bevel ? clamp(-h / depth) : share;
+    const share = sunk(whole, e);
+    const dent = share ? clamp((ground(x, y) - h) / depth) : 0;
     // A point is in shadow by as much as the surface on the way to the light stands above the light's path to it.
     let shadowed = 0;
     if (share) {
