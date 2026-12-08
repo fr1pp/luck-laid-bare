@@ -47,7 +47,9 @@ Everything is built from the game files with [Bun](https://bun.com). Set `KCD2` 
 | `bun run extract` | Extracts the game's dice data and art into `assets/` |
 | `bun run build` | Packs one mod per preset into `dist/` |
 | `bun run media` | Renders the README and Nexus images |
-| `bun run verify` | Type-checks, lints and tests |
+| `bun run verify` | Type-checks, formatting, lints and tests |
+
+The tests need an extraction first.
 
 Surface textures are from [ambientCG](https://ambientcg.com) (CC0).
 

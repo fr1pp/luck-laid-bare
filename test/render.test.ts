@@ -29,6 +29,19 @@ test("a face is solid in the middle and clear at its corners", () => {
   expect(face[3]).toBe(0);
 });
 
+test("a quick face has the same outline and nearly the same light in its cuts", () => {
+  const inputs = faceInputs(LOOKS.die_g, 3, square(8, 3, [90, 60, 40]));
+  const full = drawFace(LOOKS.die_g, 3, 5, inputs, 48);
+  const quick = drawFace(LOOKS.die_g, 3, 5, inputs, 48, { quick: true });
+  expect(quick).not.toEqual(full);
+  let furthest = 0;
+  for (let i = 0; i < full.length; i++) {
+    if (i % 4 === 3) expect(quick[i]).toBe(full[i]);
+    else furthest = Math.max(furthest, Math.abs(quick[i] - full[i]));
+  }
+  expect(furthest).toBeLessThan(60);
+});
+
 test("a face drawn twice is the same, and a different seed changes it", () => {
   const inputs = faceInputs(LOOKS.die_g, 3, square(8, 3, [90, 60, 40]));
   const once = drawFace(LOOKS.die_g, 3, 5, inputs, 48);
